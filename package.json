@@ -1,6 +1,6 @@
 {
   "name": "pi-pstack-adapter",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Run Cursor's official pstack plugin inside Pi from an unmodified upstream checkout",
   "type": "module",
   "license": "MIT",
