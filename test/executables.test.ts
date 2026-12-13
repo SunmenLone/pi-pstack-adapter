@@ -3,11 +3,20 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { getShellConfig } from "@earendil-works/pi-coding-agent";
-import { bashToolContext, probeExecutables, shellExecutables, type BashToolContext, type ShellProbe } from "../src/executables.ts";
+import {
+  bashToolContext,
+  PROBE_TIMEOUT_MS,
+  probeExecutables,
+  shellExecutables,
+  type BashToolContext,
+  type ShellProbe,
+} from "../src/executables.ts";
 import { makeTempDir } from "./support/fixture.ts";
 
+const CI_SHELL_START_MS = 60_000;
+
 function piContext(overrides: Partial<BashToolContext> = {}): BashToolContext {
-  return { shell: getShellConfig(), cwd: process.cwd(), env: process.env, ...overrides };
+  return { shell: getShellConfig(), cwd: process.cwd(), env: process.env, probeTimeoutMs: CI_SHELL_START_MS, ...overrides };
 }
 
 const found = (probe: ShellProbe) => (probe.kind === "ran" ? [...probe.found] : [`failed: ${probe.reason}`]);
@@ -111,6 +120,15 @@ test("prefix output cannot make a missing executable look installed", () => {
   assert.equal(report.shellFailure, undefined);
   assert.equal(report.has("pistack-no-such-command"), false);
   assert.equal(report.has("sh"), true);
+});
+
+test("Pi's own probe keeps its 10 s limit, and a shell slower than its limit is reported as failed", () => {
+  assert.equal(PROBE_TIMEOUT_MS, 10_000);
+  assert.equal(bashToolContext(process.cwd(), makeTempDir("probe-default-agent"), false).probeTimeoutMs, undefined);
+
+  const slow = piContext({ prefix: "sleep 5", probeTimeoutMs: 200 });
+  const report = probeExecutables(["sh"], () => slow);
+  assert.match(report.shellFailure ?? "", /could not run a command.*ETIMEDOUT/);
 });
 
 test("without a usable bash context the check falls back to a PATH scan and spawns nothing", () => {
