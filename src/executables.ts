@@ -7,8 +7,11 @@ import { getShellConfig, SettingsManager } from "@earendil-works/pi-coding-agent
 export interface ShellConfig {
   readonly shell: string;
   readonly args: readonly string[];
-  /** Legacy WSL `bash.exe` reads the command from stdin (`-s`) instead of `-c`. */
-  readonly commandTransport?: "argv" | "stdin";
+  /**
+   * Legacy WSL `bash.exe` reads the command from stdin (`-s`) instead of `-c`. Pi's Windows Git Bash
+   * runner, the last word of `args`, evals the command from `PI_BASH_COMMAND` (`env`).
+   */
+  readonly commandTransport?: "argv" | "stdin" | "env";
 }
 
 export interface BashToolContext {
@@ -56,6 +59,8 @@ export function onPath(command: string, platform: NodeJS.Platform = process.plat
   return false;
 }
 
+const PI_SHELL_COMMAND_ENV_VAR = "PI_BASH_COMMAND";
+
 const PROBE_SCRIPT =
   'nonce=$1; shift; for name in "$@"; do command -v -- "$name" >/dev/null 2>&1 && printf "%s found %s\\n" "$nonce" "$name"; done; printf "%s done\\n" "$nonce"; exit 0';
 
@@ -67,15 +72,19 @@ export function shellExecutables(context: BashToolContext, names: readonly strin
   const script = context.prefix ? `${context.prefix}\n${PROBE_SCRIPT}` : PROBE_SCRIPT;
   // With `-c` the word after the script is `$0`; with `-s` the script arrives on stdin, and `--`
   // stops bash from reading a name as an option.
-  const stdin = context.shell.commandTransport === "stdin";
+  const transport = context.shell.commandTransport ?? "argv";
   const nonce = `pistack-probe-${randomBytes(12).toString("hex")}`;
-  const args = stdin
-    ? [...context.shell.args, "--", nonce, ...names]
-    : [...context.shell.args, script, "pistack-probe", nonce, ...names];
+  const positionals = ["pistack-probe", nonce, ...names];
+  const args =
+    transport === "stdin"
+      ? [...context.shell.args, "--", nonce, ...names]
+      : transport === "env"
+        ? [...context.shell.args, ...positionals]
+        : [...context.shell.args, script, ...positionals];
   const result = spawnSync(context.shell.shell, args, {
     cwd: context.cwd,
-    env: context.env,
-    input: stdin ? script : undefined,
+    env: transport === "env" ? { ...context.env, [PI_SHELL_COMMAND_ENV_VAR]: script } : context.env,
+    input: transport === "stdin" ? script : undefined,
     encoding: "utf8",
     timeout: 10_000,
     windowsHide: true,
