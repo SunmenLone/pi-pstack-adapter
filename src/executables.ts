@@ -19,7 +19,10 @@ export interface BashToolContext {
   readonly prefix?: string;
   readonly cwd: string;
   readonly env: NodeJS.ProcessEnv;
+  readonly probeTimeoutMs?: number;
 }
+
+export const PROBE_TIMEOUT_MS = 10_000;
 
 export type ExecutableCheck = (name: string) => boolean;
 
@@ -86,7 +89,7 @@ export function shellExecutables(context: BashToolContext, names: readonly strin
     env: transport === "env" ? { ...context.env, [PI_SHELL_COMMAND_ENV_VAR]: script } : context.env,
     input: transport === "stdin" ? script : undefined,
     encoding: "utf8",
-    timeout: 10_000,
+    timeout: context.probeTimeoutMs ?? PROBE_TIMEOUT_MS,
     windowsHide: true,
   });
   if (result.error) return { kind: "failed", reason: result.error.message };
