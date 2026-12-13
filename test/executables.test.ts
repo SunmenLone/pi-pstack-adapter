@@ -31,6 +31,26 @@ test("a shell that reads its command from stdin, as legacy WSL bash does, still 
   assert.deepEqual(found(shellExecutables(stdin, ["sh", "pistack-no-such-command", "-c"])), ["sh"]);
 });
 
+const PI_WINDOWS_ENV_RUNNER =
+  ': "${PI_BASH_COMMAND?pi: the command was not passed in PI_BASH_COMMAND}"; eval -- "unset PI_BASH_COMMAND; $PI_BASH_COMMAND"';
+
+test("a shell that takes its command from PI_BASH_COMMAND, as Pi's Windows Git Bash runner does, still runs the probe", () => {
+  const { shell } = getShellConfig();
+  const runner = { shell, args: ["-c", PI_WINDOWS_ENV_RUNNER] };
+  const unset = { ...process.env };
+  delete unset.PI_BASH_COMMAND;
+
+  const asArgv = probeExecutables(["sh"], () => piContext({ shell: runner, env: unset }));
+  assert.match(asArgv.shellFailure ?? "", /it exited 127: .*the command was not passed in PI_BASH_COMMAND/);
+
+  const env = piContext({ shell: { ...runner, commandTransport: "env" }, env: unset });
+  assert.deepEqual(found(shellExecutables(env, ["sh", "pistack-no-such-command", "-c"])), ["sh"]);
+  const report = probeExecutables(["sh", "pistack-no-such-command"], () => env);
+  assert.equal(report.shellFailure, undefined);
+  assert.equal(report.has("sh"), true);
+  assert.equal(report.has("pistack-no-such-command"), false);
+});
+
 test("Pi's shellCommandPrefix applies to the probe, so a tool it adds to PATH counts", () => {
   const bin = makeTempDir("prefix-bin");
   writeFileSync(join(bin, "pistack-prefixed-tool"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
