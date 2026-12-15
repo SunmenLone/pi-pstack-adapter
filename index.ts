@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { Type } from "typebox";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { registerDelegationActivation } from "./src/activation.ts";
-import { registerAgents, unregisteredAgentDiagnostics, type RuntimeRegistration } from "./src/agents.ts";
+import { registerAgents, renameBareAgents, unregisteredAgentDiagnostics, type RuntimeRegistration } from "./src/agents.ts";
 import {
   DEFAULT_DELEGATION,
   SUBAGENTURA_SPAWN_TOOLS,
@@ -83,6 +83,7 @@ export default function (pi: ExtensionAPI) {
   let registrations: readonly RuntimeRegistration[] = [];
   let agentDiagnostics: readonly Diagnostic[] = [];
   let unregisteredAgents: readonly GeneratedAgent[] = [];
+  let registeredAgents: readonly GeneratedAgent[] = [];
   let modeActive = false;
   let sessionFilter: ModelFilter | undefined;
   let savedFilter: AdapterConfig["modelFilter"];
@@ -135,6 +136,7 @@ export default function (pi: ExtensionAPI) {
 
     const result = registerAgents(pi.events, state.generation.agents, state.config.namespace);
     registrations = result.registrations;
+    registeredAgents = result.registered;
     unregisteredAgents = result.unregistered;
     const diagnostics: Diagnostic[] = [...result.diagnostics];
     if (result.registrations.length > 0) {
@@ -157,6 +159,7 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("tool_call", async (event, ctx) => {
     if (!DELEGATION_TOOL_NAMES.has(event.toolName)) return;
+    if (event.toolName === SUBAGENT_TOOL) renameBareAgents(event.input, registeredAgents);
     const subagenturaWorkflow = event.toolName === SUBAGENTURA_WORKFLOW_TOOL && gatesSubagenturaWorkflow(pi.getAllTools() as unknown as ToolPresence[]);
     if (event.toolName === SUBAGENTURA_WORKFLOW_TOOL && !subagenturaWorkflow) return;
     const unreadable = configBlock();
@@ -391,6 +394,7 @@ export default function (pi: ExtensionAPI) {
         delegation: current.find((capability) => capability.id === "delegation"),
         panels: panels ? renderPanels(state.config, panels, { filter: filterOf(origin), parentModel }) : undefined,
         policy: renderModelPolicy(state.config, origin, parentModel),
+        namespace: state.config.namespace,
       },
     );
   }
@@ -586,6 +590,7 @@ export default function (pi: ExtensionAPI) {
       }
     }
     registrations = [];
+    registeredAgents = [];
     unregisteredAgents = [];
   }
 }

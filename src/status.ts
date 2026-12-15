@@ -1,5 +1,6 @@
 import { CERTIFIED } from "./certified.ts";
-import { CAPABILITY_LABELS, MODEL_ROLES, PANEL_DEFAULT_ROLES, PANEL_ROLES, SKILL_PANELS, TIER_ORDER } from "./registry.ts";
+import { DEFAULT_NAMESPACE } from "./namespace.ts";
+import { CAPABILITY_LABELS, MODEL_ROLES, PANEL_DEFAULT_ROLES, PANEL_ROLES, SKILL_PANELS, TIER_ORDER, renderNote } from "./registry.ts";
 import type { AdapterConfig, ModelSpec } from "./config.ts";
 import { trustWarning } from "./config.ts";
 import { type FilterOrigin, briefLine, describeOrigin, filterOf, isRestricting } from "./filter.ts";
@@ -348,10 +349,15 @@ export function renderCheck(
   skill: GeneratedSkill,
   entry: RegistryEntry,
   report: PrerequisiteReport,
-  { delegation, panels, policy }: { readonly delegation?: CapabilityStatus; readonly panels?: string; readonly policy?: string } = {},
+  {
+    delegation,
+    panels,
+    policy,
+    namespace = DEFAULT_NAMESPACE,
+  }: { readonly delegation?: CapabilityStatus; readonly panels?: string; readonly policy?: string; readonly namespace?: string } = {},
 ): string {
   const parts = [`\`/skill:${skill.generatedName}\` is tier **${skill.tier}**.`];
-  if (entry.note) parts.push(entry.note);
+  if (entry.note) parts.push(renderNote(entry.note, namespace));
   if (skill.tier === "unsupported") {
     parts.push(
       "Pi cannot provide what this workflow needs, so it cannot reach its purpose here. Prerequisite checks do not change that.",
