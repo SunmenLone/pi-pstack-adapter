@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. release-please writes new entries from Conventional Commit PR titles.
 
+## [0.14.1](https://github.com/elderfo/pi-pstack-adapter/compare/v0.14.0...v0.14.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **agents:** use registered Pi agent names and rewrite bare subagent calls ([#65](https://github.com/elderfo/pi-pstack-adapter/issues/65)) ([5a99276](https://github.com/elderfo/pi-pstack-adapter/commit/5a992766f26194747701b19a6f4d3d5f33dca3c0))
+
 ## [0.14.0](https://github.com/elderfo/pi-pstack-adapter/compare/v0.13.0...v0.14.0) (2026-12-13)
 
 
