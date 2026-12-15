@@ -21,6 +21,7 @@ export interface EventBus {
 
 export interface AgentRegistrationResult {
   readonly registrations: readonly RuntimeRegistration[];
+  readonly registered: readonly GeneratedAgent[];
   readonly unregistered: readonly GeneratedAgent[];
   readonly diagnostics: readonly Diagnostic[];
 }
@@ -31,6 +32,7 @@ export function registerAgents(
   namespace: string,
 ): AgentRegistrationResult {
   const registrations: RuntimeRegistration[] = [];
+  const registered: GeneratedAgent[] = [];
   const unregistered: GeneratedAgent[] = [];
   const diagnostics: Diagnostic[] = [];
 
@@ -58,9 +60,10 @@ export function registerAgents(
       continue;
     }
     registrations.push(request.result.registration);
+    registered.push(agent);
   }
 
-  return { registrations, unregistered, diagnostics };
+  return { registrations, registered, unregistered, diagnostics };
 }
 
 export function unregisteredAgentDiagnostics(
@@ -85,4 +88,44 @@ export function unregisteredAgentDiagnostics(
       action: `Install a provider that owns ${RUNTIME_AGENT_REGISTER_EVENT}, for example \`pi install npm:pi-subagents\`, or run Pi inside T3 Code, whose \`${T3_DELEGATE_TOOL}\` loads the agent from ${promptPath}.`,
     };
   });
+}
+
+export interface AgentRename {
+  readonly where: string;
+  readonly from: string;
+  readonly to: string;
+}
+
+/**
+ * Upstream text names pstack agents bare, as in `subagent_type: "comment-sicko"`, but pi-subagents
+ * knows them only by their registered, namespaced name. Rewrites each `agent` of a `subagent` call
+ * that is exactly a registered agent's upstream name, in place, and returns what it renamed.
+ */
+export function renameBareAgents(input: unknown, registered: readonly GeneratedAgent[]): AgentRename[] {
+  if (!isRecord(input) || registered.length === 0) return [];
+  const byUpstream = new Map(registered.map((agent) => [agent.upstreamName, agent.generatedName]));
+  const renames: AgentRename[] = [];
+  const visit = (holder: unknown, where: string) => {
+    if (!isRecord(holder) || typeof holder.agent !== "string") return;
+    const from = holder.agent;
+    const to = byUpstream.get(from);
+    if (to === undefined) return;
+    holder.agent = to;
+    renames.push({ where, from, to });
+  };
+  visit(input, "`subagent` `agent`");
+  if (Array.isArray(input.tasks)) input.tasks.forEach((task, index) => visit(task, `\`subagent\` tasks[${index}].agent`));
+  if (Array.isArray(input.chain)) {
+    input.chain.forEach((step, index) => {
+      visit(step, `\`subagent\` chain[${index}].agent`);
+      if (isRecord(step) && Array.isArray(step.parallel)) {
+        step.parallel.forEach((task, inner) => visit(task, `\`subagent\` chain[${index}].parallel[${inner}].agent`));
+      }
+    });
+  }
+  return renames;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

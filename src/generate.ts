@@ -19,7 +19,7 @@ import {
 } from "./delegation.ts";
 import { namespaced } from "./namespace.ts";
 import { digest, generatedDir } from "./paths.ts";
-import { ADAPTER_OWNED, ADAPTER_SKILLS, CAPABILITY_LABELS, SKILL_REGISTRY, entryFor } from "./registry.ts";
+import { ADAPTER_OWNED, ADAPTER_SKILLS, CAPABILITY_LABELS, SKILL_REGISTRY, entryFor, renderNote } from "./registry.ts";
 import { discover, isDiagnostic, parseResource, readManifest } from "./manifest.ts";
 import type {
   DelegationProvider,
@@ -379,7 +379,7 @@ function header(input: WrapperInput): string {
       `Upstream skill \`${input.upstreamName}\` from Cursor's pstack plugin, support tier **${input.entry.tier}**.`,
     );
   }
-  if (input.entry.note) parts.push(input.entry.note);
+  if (input.entry.note) parts.push(renderNote(input.entry.note, input.namespace));
   if (input.entry.capabilities.length > 0) {
     const needs = input.entry.capabilities.map((id) => `\`${id}\` (${CAPABILITY_LABELS[id]})`).join(", ");
     parts.push(
@@ -641,7 +641,7 @@ write no \`Skipped in Pi\` line for it.
 
 | pstack / Cursor | Pi equivalent |
 | --- | --- |
-| \`Task\` tool, \`Agent\` tool, \`subagent_type\`, a Project worker | the delegation backend in [Delegation](#delegation). A pstack agent such as \`poteto-agent\` is \`${namespace}-poteto-agent\`. |
+| \`Task\` tool, \`Agent\` tool, \`subagent_type\`, a Project worker | the delegation backend in [Delegation](#delegation). A pstack agent runs as its namespaced Pi agent, such as \`${namespace}-poteto-agent\`. |
 | \`subagent_type: generalPurpose\` | a child with no pstack agent. On \`delegate_task\` or \`subagent_isolated\`, leave out the line that names an agent prompt file. On \`subagent\`, use a general-purpose agent from \`subagent({ action: "list" })\`, such as \`delegate\` when it is listed. |
 | \`subagent_type: "poteto-agent"\`, \`poteto-agent\`, \`comment-sicko\` | the Pi agents \`${namespace}-poteto-agent\` and \`${namespace}-comment-sicko\`, started as [Delegation](#delegation) says for the backend. |
 | the \`model:\` line in the poteto-agent file, "poteto-agent defaults to Opus 5.5" | does not apply. The adapter starts \`${namespace}-poteto-agent\` with no model of its own, so pass \`pstack:<role>\` on every call that starts it, as [Delegation](#delegation) says. For a role line valued \`auto\` or \`inherit-parent\`, keep \`${namespace}-poteto-agent\` and pass \`pstack:<role>\` as that row says, rather than switching to a general-purpose child. |
