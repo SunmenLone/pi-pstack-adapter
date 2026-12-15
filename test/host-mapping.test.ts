@@ -124,7 +124,7 @@ test("a single-model panel is reported as configuration, and no family is called
 test("both delegation backends distinguish pools from panels and keep the active session filter", () => {
   for (const backend of ["t3", "pi-subagents"] as const) {
     const document = hostMappingDocument("pistack", backend);
-    assert.match(document, /For every pstack delegation, pass `pstack:<role>` as the model/);
+    assert.match(document, /For every pstack delegation, pass `pstack:<role>` as the model, in\s+the `model` field and never in `agent`/);
     assert.match(document, /The\n  adapter picks the first one the model filter allows, with that entry's thinking/);
     assert.match(document, /To override the\n  ranking for one task, pass `pstack:<role>@<provider\/model>`/);
     assert.match(document, /say in your reply which model you picked and why/);

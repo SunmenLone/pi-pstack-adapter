@@ -52,7 +52,7 @@ export const DELEGATION_BACKENDS: Readonly<Record<DelegationProvider, Delegation
     tool: SUBAGENT_TOOL,
     companions: [],
     requiredParameters: ["agent", "task", "async", "model"],
-    roleArgument: '`model: "pstack:<role>"` on the call and on each `tasks` entry, `chain` step, and `parallel` entry',
+    roleArgument: '`model: "pstack:<role>"` on the call and on each `tasks` entry, `chain` step, `parallel` entry, and `workflow: "parallel"` `args.tasks` entry, in `model` and never in `agent`',
   },
   "subagentura": {
     id: "subagentura",

@@ -336,3 +336,44 @@ test("subagent_interactive without a model gets the parent's model, since its Pi
   assert.equal((await routeDelegation("subagent_isolated", { task: "x" }, context())).kind, "unchanged", "in-process children already run on the parent's model");
   assert.equal((await routeDelegation("subagent_with_context", { task: "x" }, context())).kind, "unchanged");
 });
+
+test("a pstack role reference in a subagent `agent` field is blocked with a reason that moves it to `model`", async () => {
+  const top = await blocked(routeDelegation("subagent", { agent: "pstack:judgment", task: "review it" }, context()));
+  assert.match(top, /`subagent` `agent` holds `pstack:judgment`, a pstack role reference, but `agent` takes an agent name, so pi-subagents would fail with "Unknown agent"\./);
+  assert.match(top, /Put the role reference in `model`, never in `agent`/);
+  assert.match(top, /for example `\{ agent: "pistack-poteto-agent", model: "pstack:judgment", task: "…" \}`/);
+
+  const entry = await blocked(routeDelegation("subagent", { tasks: [{ agent: "reviewer", task: "a", model: "pstack:judgment" }, { agent: "pstack:bug-fix", task: "b" }] }, context()));
+  assert.match(entry, /`subagent` tasks\[1\] `agent` holds `pstack:bug-fix`/);
+  assert.match(entry, /model: "pstack:bug-fix"/);
+
+  assert.match(await blocked(routeDelegation("subagent", { chain: [{ agent: "pstack:feature", task: "c" }] }, context())), /`subagent` chain\[0\] `agent` holds `pstack:feature`/);
+  assert.match(await blocked(routeDelegation("subagent", { chain: [{ parallel: [{ agent: " pstack:feature:low ", task: "d" }] }] }, context())), /chain\[0\]\.parallel\[0\] `agent` holds `pstack:feature:low`.*model: "pstack:feature:low"/);
+  assert.match(
+    await blocked(routeDelegation("subagent", { workflow: "parallel", args: { tasks: [{ agent: "pstack:judgment", task: "e" }] } }, context())),
+    /`subagent` workflow `parallel` args\.tasks\[0\] `agent` holds `pstack:judgment`/,
+  );
+  const malformed = await blocked(routeDelegation("subagent", { agent: "pstack:Not A Role", task: "f" }, context({ config: undefined })));
+  assert.match(malformed, /`agent` holds "pstack:Not\?A\?Role", .*\{ agent: "worker", model: "pstack:general", task: "…" \}/);
+
+  assert.equal((await routeDelegation("subagent", { action: "status", agent: "pstack:judgment" }, context())).kind, "unchanged", "a management action launches nothing");
+  assert.equal((await routeDelegation("subagent", { agent: "reviewer", task: "g" }, context())).kind, "unchanged");
+});
+
+test("a workflow: \"parallel\" call starts each args.tasks child on its role's resolved model", async () => {
+  const task = { agent: "reviewer", model: "pstack:judgment", task: "Reply with the single word OK." };
+  const input = { workflow: "parallel", args: { tasks: [{ ...task }, { ...task, model: "pstack:feature:low", label: "second" }] } };
+  const next = await rewritten(routeDelegation("subagent", input, context()));
+  assert.deepEqual(next, {
+    workflow: "parallel",
+    args: {
+      tasks: [
+        { agent: "reviewer", model: "cliproxyapi/kimi-k3", task: "Reply with the single word OK." },
+        { agent: "reviewer", model: "cliproxyapi/claude-opus-5-5:low", task: "Reply with the single word OK.", label: "second" },
+      ],
+    },
+  });
+  assert.equal(input.args.tasks[0]?.model, "pstack:judgment", "the decision is a copy");
+  assert.match(await blocked(routeDelegation("subagent", { workflow: "parallel", args: { tasks: [{ agent: "a", model: "pstack:nope", task: "x" }] } }, context())), /`subagent` workflow `parallel` args\.tasks\[0\] asks for `pstack:nope`/);
+  assert.equal((await routeDelegation("subagent", { workflow: "review", args: { tasks: [{ agent: "a", model: "pstack:judgment" }] } }, context())).kind, "unchanged", "only the parallel resource runs args.tasks as children");
+});

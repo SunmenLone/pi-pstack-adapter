@@ -245,37 +245,71 @@ interface ModelSlot {
   readonly task: string;
 }
 
-function subagentSlots(args: Record<string, unknown>): ModelSlot[] {
+export const PARALLEL_WORKFLOW = "parallel";
+
+export function parallelWorkflowTasks(args: Readonly<Record<string, unknown>>): unknown[] | undefined {
+  if (typeof args.workflow !== "string" || args.workflow.trim() !== PARALLEL_WORKFLOW) return undefined;
+  return isRecord(args.args) && Array.isArray(args.args.tasks) ? args.args.tasks : undefined;
+}
+
+function subagentChildren(args: Record<string, unknown>): ModelSlot[] {
   const topTask = typeof args.task === "string" ? args.task : "";
   const taskOf = (holder: Record<string, unknown>, fallback: string) => (typeof holder.task === "string" ? holder.task : fallback);
-  const slots: ModelSlot[] = [];
-  if (args.agent !== undefined) {
-    if (args.model !== undefined && args.model !== null) slots.push({ where: "`subagent` `model`", holder: args, task: topTask });
-    else if (isRecord(args.options) && args.options.model !== undefined) slots.push({ where: "`subagent` `options.model`", holder: args.options, task: topTask });
-  }
+  const children: ModelSlot[] = [{ where: "`subagent`", holder: args, task: topTask }];
   if (Array.isArray(args.tasks)) {
     args.tasks.forEach((task, index) => {
-      if (isRecord(task)) slots.push({ where: `\`subagent\` tasks[${index}]`, holder: task, task: taskOf(task, topTask) });
+      if (isRecord(task)) children.push({ where: `\`subagent\` tasks[${index}]`, holder: task, task: taskOf(task, topTask) });
     });
   }
   if (Array.isArray(args.chain)) {
     args.chain.forEach((step, index) => {
       if (!isRecord(step)) return;
       const stepTask = taskOf(step, topTask);
-      slots.push({ where: `\`subagent\` chain[${index}]`, holder: step, task: stepTask });
+      children.push({ where: `\`subagent\` chain[${index}]`, holder: step, task: stepTask });
       if (Array.isArray(step.parallel)) {
         step.parallel.forEach((task, inner) => {
-          if (isRecord(task)) slots.push({ where: `\`subagent\` chain[${index}].parallel[${inner}]`, holder: task, task: taskOf(task, stepTask) });
+          if (isRecord(task)) children.push({ where: `\`subagent\` chain[${index}].parallel[${inner}]`, holder: task, task: taskOf(task, stepTask) });
         });
       }
     });
   }
-  return slots;
+  parallelWorkflowTasks(args)?.forEach((task, index) => {
+    if (isRecord(task)) children.push({ where: `\`subagent\` workflow \`${PARALLEL_WORKFLOW}\` args.tasks[${index}]`, holder: task, task: taskOf(task, "") });
+  });
+  return children;
+}
+
+function subagentSlots(args: Record<string, unknown>): ModelSlot[] {
+  return subagentChildren(args).flatMap((child): ModelSlot[] => {
+    if (child.holder !== args) return [child];
+    if (args.agent === undefined) return [];
+    if (args.model !== undefined && args.model !== null) return [{ ...child, where: "`subagent` `model`" }];
+    if (isRecord(args.options) && args.options.model !== undefined) return [{ ...child, where: "`subagent` `options.model`", holder: args.options }];
+    return [];
+  });
+}
+
+function roleReferenceInAgentField(args: Record<string, unknown>, context: RouteContext): RouteDecision | undefined {
+  for (const child of subagentChildren(args)) {
+    const agent = child.holder.agent;
+    if (typeof agent !== "string" || !agent.trim().startsWith(ROLE_REFERENCE_PREFIX)) continue;
+    const request = parseModelRequest(agent);
+    const reference = request.kind === "role" ? request.text : `${ROLE_REFERENCE_PREFIX}general`;
+    const shown = request.kind === "role" ? `\`${request.text}\`` : safeEcho(agent.trim());
+    const exampleAgent = context.config === undefined ? "worker" : `${context.config.namespace}-poteto-agent`;
+    return {
+      kind: "block",
+      reason: `Blocked by the pstack adapter: ${child.where} \`agent\` holds ${shown}, a pstack role reference, but \`agent\` takes an agent name, so pi-subagents would fail with "Unknown agent". Put the role reference in \`model\`, never in \`agent\`, and name an agent from \`subagent({ action: "list" })\` in \`agent\`, for example \`{ agent: "${exampleAgent}", model: "${reference}", task: "…" }\`. Send the corrected call. This call was not retried.`,
+    };
+  }
+  return undefined;
 }
 
 /** pi-subagents takes `provider/model:level` in each child's `model`. Other actions launch nothing named here. */
 async function routeSubagent(args: Record<string, unknown>, context: RouteContext): Promise<RouteDecision> {
   if (typeof args.action === "string" && args.action.trim() !== "") return UNCHANGED;
+  const misplaced = roleReferenceInAgentField(args, context);
+  if (misplaced) return misplaced;
   const next = structuredClone(args);
   let changed = false;
   for (const slot of subagentSlots(next)) {
