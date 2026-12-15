@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. release-please writes new entries from Conventional Commit PR titles.
 
+## [0.14.2](https://github.com/elderfo/pi-pstack-adapter/compare/v0.14.1...v0.14.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **route:** block pstack refs in agent and rewrite parallel workflow tasks ([#67](https://github.com/elderfo/pi-pstack-adapter/issues/67)) ([20ced75](https://github.com/elderfo/pi-pstack-adapter/commit/20ced750afd7006eae37a7872a4287e8cfe4d8e5))
+
 ## [0.14.1](https://github.com/elderfo/pi-pstack-adapter/compare/v0.14.0...v0.14.1) (2026-12-15)
 
 
