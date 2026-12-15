@@ -617,9 +617,12 @@ skill name rules is skipped with an error, before its name reaches a file name o
 text.
 
 The generated instructions tell the model to name a role, not a model, by passing
-`pstack:<role>` as the delegation's model. Before either tool runs, the adapter rewrites that
-reference to the role's model and thinking, taking the first model of a pool that the model
-filter allows, and then applies the filter as for any other call. Unit and integration tests drive
+`pstack:<role>` in the delegation's `model` field, never its `agent` field. Before either tool runs,
+the adapter rewrites that reference to the role's model and thinking, taking the first model of a
+pool that the model filter allows, and then applies the filter as for any other call. On
+pi-subagents this covers each `args.tasks` child of `workflow: "parallel"` too. A `pstack:` reference
+in a `subagent` child's `agent` field is blocked with a reason that names the corrected call, since
+pi-subagents would otherwise fail it with "Unknown agent" and no hint. Unit and integration tests drive
 this through the real `tool_call` handler. No workflow has yet run end to end with role
 references, so no tier claim rests on them.
 

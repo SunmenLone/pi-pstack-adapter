@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { T3_DELEGATE_TOOL } from "./delegation.ts";
+import { PARALLEL_WORKFLOW, parallelWorkflowTasks } from "./route.ts";
 import type { DelegationProvider, Diagnostic, GeneratedAgent } from "./types.ts";
 
 export const RUNTIME_AGENT_REGISTER_EVENT = "pi-subagents:runtime-agent-register:v1";
@@ -123,6 +124,7 @@ export function renameBareAgents(input: unknown, registered: readonly GeneratedA
       }
     });
   }
+  parallelWorkflowTasks(input)?.forEach((task, index) => visit(task, `\`subagent\` workflow \`${PARALLEL_WORKFLOW}\` args.tasks[${index}].agent`));
   return renames;
 }
 

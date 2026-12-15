@@ -379,7 +379,7 @@ test("the host mapping sends an auto or inherit-parent role to general before th
 
   assert.match(
     mapping,
-    /\| a role line valued `auto` or `inherit-parent` \| an unconfigured role\. Pass `pstack:<role>` as for any role\. The adapter uses the `general` role, and lets the child inherit the parent model only when `general` is unconfigured too\. \|/,
+    /\| a role line valued `auto` or `inherit-parent` \| an unconfigured role\. Pass `pstack:<role>` in the `model` field as for any role\. The adapter uses the `general` role, and lets the child inherit the parent model only when `general` is unconfigured too\. \|/,
   );
   assert.match(mapping, /`gemini-4-neon-xhigh`, `grok-\*`, `gpt-\*`, other Cursor model slugs/);
   assert.doesNotMatch(mapping, /`hardest tasks`/);
@@ -402,7 +402,7 @@ test("every upstream role line maps to an adapter role, so no delegate falls bac
   assert.match(rowFor("| panel role lines `arena runners`"), /`interrogate reviewers` \| adapter panel roles `arena-runners`, `arena-cross-judge-pool`, and `interrogate-reviewers`\./);
   assert.match(rowFor("| panel role lines `arena runners`"), /An unset panel uses `judgment`, then `general`/);
   assert.match(rowFor("| a delegate no role line names"), /\| adapter role `general`\. \|$/);
-  assert.match(rowFor("| `claude-opus-5-5-xhigh-fast`"), /Pass the role as the model, `pstack:<role>`.*An unconfigured role uses the `general` role\. When `general` is unconfigured too, the adapter lets the child inherit/);
+  assert.match(rowFor("| `claude-opus-5-5-xhigh-fast`"), /Pass the role as the model, `pstack:<role>`, in the `model` field and never in `agent`.*An unconfigured role uses the `general` role\. When `general` is unconfigured too, the adapter lets the child inherit/);
 });
 
 test("both delegation backends pass the nested delegation rule down to every child", () => {
@@ -419,7 +419,7 @@ test("both delegation backends pass the nested delegation rule down to every chi
       assert.match(section, /every agent that delegates, a child included, gives each new child an\s+explicit role/, heading);
       assert.match(section, /never\s+lets it inherit the delegating\s+agent's model or thinking/, heading);
       assert.match(section, /Never let one inherit your\s+model or thinking, except a panel seat from an `inherit` entry in that report's `panel roles` table, and never raise a role above its configured level\."/, heading);
-      assert.match(section, /pass each one's model as `pstack:<role>` for its own pstack role, using `pstack:general` when no role fits/, heading);
+      assert.match(section, /pass each one's model as `pstack:<role>` in its `model` field, never its `agent` field, for its own pstack role, using `pstack:general` when no role fits/, heading);
       assert.match(section, /The one exception is a panel seat\s+from an `inherit` entry in the\s+`panel roles` table/, heading);
       assert.match(section, /An unconfigured role uses the `general` role/, heading);
     }
@@ -479,8 +479,8 @@ test("the host mapping covers the worker kickoff, the agent model line, and the 
     assert.match(worker, /A child that starts agents of its own passes the line on the same way, so every descendant that reads `worker\.md` gets it\. \|$/, delegation);
 
     const agentModel = rowFor("| the `model:` line in the poteto-agent file");
-    assert.match(agentModel, /\| does not apply\. The adapter starts `pistack-poteto-agent` with no model of its own, so pass `pstack:<role>` on every call that starts it/, delegation);
-    assert.match(agentModel, /keep `pistack-poteto-agent` and pass `pstack:<role>`/, delegation);
+    assert.match(agentModel, /\| does not apply\. The adapter starts `pistack-poteto-agent` with no model of its own, so pass `pstack:<role>` in the `model` field, never `agent`, on every call that starts it/, delegation);
+    assert.match(agentModel, /keep `pistack-poteto-agent` and pass `pstack:<role>` in the `model` field/, delegation);
 
     assert.match(rowFor("| `Task` tool"), /, a Project worker \| the delegation backend/, delegation);
     assert.match(rowFor("| `TodoWrite`"), /Open a todolist, or copy steps into the todolist tool \| no Pi equivalent/, delegation);

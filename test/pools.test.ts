@@ -163,7 +163,7 @@ test("the check report adds nothing without pools, a filter, or blocked roles, a
   assert.match(policy, /Model filter: include none; exclude `claude-\*` \(this session\)/);
   assert.match(policy, /Put this line in each brief, verbatim: "Model restriction for this task: use only models allowed by include none; exclude `claude-\*`/);
   assert.match(policy, /`feature` is ranked cliproxyapi\/gpt-6\.1-sol at backend default, then cliproxyapi\/kimi-k3 at backend default; excluded by the model filter: cliproxyapi\/claude-opus-5-5/);
-  assert.match(policy, /Delegate a role as `pstack:<role>`, and the adapter runs it on the first eligible model in the role's ranking\. As the delegating agent, you may override the ranking with `pstack:<role>@<provider\/model>`/);
+  assert.match(policy, /Delegate a role as `pstack:<role>` in the delegation's `model` field, never its `agent` field, and the adapter runs it on the first eligible model in the role's ranking\. As the delegating agent, you may override the ranking with `pstack:<role>@<provider\/model>`/);
   assert.match(policy, /say which model you picked and why\. A pool is not a retry list and not a panel/);
   assert.match(policy, /Blocked roles: `judgment` \(every model it lists is excluded by the model filter\)/);
   assert.match(policy, /do not move it to `general` or your own model/);

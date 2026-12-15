@@ -104,6 +104,13 @@ for (const name of UPSTREAM_AGENTS) {
   });
 }
 
+test("a workflow: \"parallel\" child naming a bare agent is renamed too", () => {
+  const input = { workflow: "parallel", args: { tasks: [{ agent: "poteto-agent", task: "a" }, { agent: "reviewer", task: "b" }] } };
+  const renames = renameBareAgents(input, REGISTERED);
+  assert.deepEqual(input.args.tasks.map((task) => task.agent), ["pistack-poteto-agent", "reviewer"]);
+  assert.deepEqual(renames.map((rename) => rename.where), ["`subagent` workflow `parallel` args.tasks[0].agent"]);
+});
+
 test("a bare name is left alone when that agent is not registered, and other inputs pass unchanged", () => {
   const unregistered = { agent: "comment-sicko", task: "x" };
   assert.deepEqual(renameBareAgents(unregistered, [agent("poteto-agent")]), []);

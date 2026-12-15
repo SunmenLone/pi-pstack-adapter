@@ -99,7 +99,7 @@ test("activation turns on subagent_isolated and its trusted companions only", ()
 test("the check report names each backend's role argument, on every backend", () => {
   const cases = [
     { tools: [T3], preferred: "t3" as const, line: 'Role argument: every call that starts a child passes the child\'s role as `target: { providerInstanceId: "pi", model: "pstack:<role>" }`.' },
-    { tools: [SUBAGENT], preferred: "pi-subagents" as const, line: 'Role argument: every call that starts a child passes the child\'s role as `model: "pstack:<role>"` on the call and on each `tasks` entry, `chain` step, and `parallel` entry.' },
+    { tools: [SUBAGENT], preferred: "pi-subagents" as const, line: 'Role argument: every call that starts a child passes the child\'s role as `model: "pstack:<role>"` on the call and on each `tasks` entry, `chain` step, `parallel` entry, and `workflow: "parallel"` `args.tasks` entry, in `model` and never in `agent`.' },
     { tools: SUBAGENTURA, preferred: "subagentura" as const, line: 'Role argument: every call that starts a child passes the child\'s role as `model: "pstack:<role>"`, which the adapter turns into `model` and `thinkingLevel`.' },
   ];
   for (const { tools, preferred, line } of cases) {

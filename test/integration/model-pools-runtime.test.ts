@@ -237,3 +237,20 @@ test("pi-subagentura calls are routed and gated through the real tool_call handl
   assert.equal(await elsewhere.delegate("workflow", { script: "x" }), undefined, "another extension's workflow tool is not gated");
   await elsewhere.call({ action: "set_filter", clear: true });
 });
+
+test("the real tool_call handler blocks a role reference in `agent` and routes each workflow: \"parallel\" child", async () => {
+  const session = await host();
+  await session.emit("session_start", { reason: "startup" });
+  await session.call({ action: "set_model", role: "judgment", model: "cliproxyapi/kimi-k3", thinking: "high" });
+
+  for (const input of [{ agent: "pstack:judgment", task: "x" }, { tasks: [{ agent: "pstack:bug-fix", task: "y" }] }]) {
+    const misplaced = (await session.delegate("subagent", input)) as { block?: boolean; reason?: string };
+    assert.equal(misplaced.block, true);
+    assert.match(misplaced.reason ?? "", /a pstack role reference, but `agent` takes an agent name.*Put the role reference in `model`, never in `agent`/);
+  }
+
+  const child = { agent: "reviewer", model: "pstack:judgment", task: "Reply with the single word OK." };
+  const parallel = { workflow: "parallel", args: { tasks: [{ ...child }, { ...child }] } };
+  assert.equal(await session.delegate("subagent", parallel), undefined);
+  assert.deepEqual(parallel.args.tasks.map((task) => task.model), ["cliproxyapi/kimi-k3:high", "cliproxyapi/kimi-k3:high"]);
+});
