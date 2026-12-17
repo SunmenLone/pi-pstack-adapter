@@ -116,11 +116,14 @@ run the subagents:
   `subagent_isolated` tool, so you need no second sub-agent extension. It has no named agents, so
   a child reads the pstack agent's prompt file instead.
 
-For multiple-choice questions, install `pi-ask-user`:
+For multiple-choice questions, install either `pi-ask-user` or
+`@juicesharp/rpiv-ask-user-question`:
 
 ```bash
 pi install npm:pi-subagents
 pi install npm:pi-ask-user
+# or
+pi install npm:@juicesharp/rpiv-ask-user-question
 ```
 
 When several providers are available, the adapter uses T3 Code, then `pi-subagents`, then

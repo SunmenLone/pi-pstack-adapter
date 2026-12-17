@@ -35,6 +35,12 @@ const ASK_USER_TOOL = {
   sourceInfo: { source: "pi-ask-user" },
 };
 
+const ASK_USER_QUESTION_TOOL = {
+  name: "ask_user_question",
+  parameters: { properties: { questions: {} } },
+  sourceInfo: { source: "@juicesharp/rpiv-ask-user-question" },
+};
+
 test("both capabilities are detected from the tools that provide them", () => {
   const statuses = detectCapabilities([SUBAGENT_TOOL, ASK_USER_TOOL, { name: "read" }]);
   assert.deepEqual(
@@ -82,6 +88,23 @@ test("a missing provider recommends a concrete install command", () => {
   assert.match(statuses[0]?.recommendation ?? "", /T3 Code/);
   assert.match(statuses[0]?.recommendation ?? "", /pi install npm:pi-subagents/);
   assert.match(statuses[1]?.recommendation ?? "", /pi install npm:pi-ask-user/);
+  assert.match(statuses[1]?.recommendation ?? "", /pi install npm:@juicesharp\/rpiv-ask-user-question/);
+});
+
+test("either question provider satisfies structured-question, by its own tool shape", () => {
+  const rpiv = detectCapabilities([ASK_USER_QUESTION_TOOL])[1];
+  assert.deepEqual([rpiv?.id, rpiv?.available, rpiv?.provider], ["structured-question", true, "@juicesharp/rpiv-ask-user-question"]);
+  assert.equal(detectCapabilities([ASK_USER_TOOL, ASK_USER_QUESTION_TOOL])[1]?.available, true);
+  const weak = { ...ASK_USER_QUESTION_TOOL, parameters: { properties: { question: {} } } };
+  const [status] = detectCapabilities([weak]).slice(1);
+  assert.equal(status?.available, false);
+  assert.equal(status?.provider, "@juicesharp/rpiv-ask-user-question");
+  assert.match(status?.recommendation ?? "", /`ask_user_question` tool is present but does not accept questions/);
+  const weakAskUser = { ...ASK_USER_TOOL, parameters: { properties: { question: {} } } };
+  const [askUserStatus] = detectCapabilities([weakAskUser]).slice(1);
+  assert.equal(askUserStatus?.available, false);
+  assert.equal(askUserStatus?.provider, "pi-ask-user");
+  assert.match(askUserStatus?.recommendation ?? "", /`ask_user` tool is present but does not accept options/);
 });
 
 test("a delegation tool that cannot select a model or run in the background does not satisfy the capability", () => {

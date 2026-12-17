@@ -15,10 +15,14 @@ export interface ToolDescriptor {
   readonly sourceInfo?: { readonly source?: string; readonly path?: string };
 }
 
-interface CapabilityProbe {
-  readonly id: CapabilityId;
+interface ToolCandidate {
   readonly toolName: string;
   readonly requiredParameters: readonly string[];
+}
+
+interface CapabilityProbe {
+  readonly id: CapabilityId;
+  readonly candidates: readonly ToolCandidate[];
   readonly recommendation: string;
 }
 
@@ -28,9 +32,12 @@ const DELEGATION_RECOMMENDATION =
 const PROBES: readonly CapabilityProbe[] = [
   {
     id: "structured-question",
-    toolName: "ask_user",
-    requiredParameters: ["question", "options"],
-    recommendation: "Install a structured question provider, for example `pi install npm:pi-ask-user`.",
+    candidates: [
+      { toolName: "ask_user", requiredParameters: ["question", "options"] },
+      { toolName: "ask_user_question", requiredParameters: ["questions"] },
+    ],
+    recommendation:
+      "Install a structured question provider, for example `pi install npm:pi-ask-user` or `pi install npm:@juicesharp/rpiv-ask-user-question`.",
   },
 ];
 
@@ -62,21 +69,20 @@ function detectDelegation(
 }
 
 function detectTool(tools: readonly ToolDescriptor[], probe: CapabilityProbe): CapabilityStatus {
-  const tool = callableTool(tools, probe.toolName);
-  if (!tool) {
-    return { id: probe.id, available: false, recommendation: probe.recommendation };
+  const problems: string[] = [];
+  let provider: string | undefined;
+  for (const candidate of probe.candidates) {
+    const tool = callableTool(tools, candidate.toolName);
+    if (!tool) continue;
+    const properties = parameterNames(tool.parameters);
+    const missing = candidate.requiredParameters.filter((name) => !properties.has(name));
+    if (missing.length === 0) {
+      return { id: probe.id, available: true, provider: tool.sourceInfo?.source, recommendation: probe.recommendation };
+    }
+    provider ??= tool.sourceInfo?.source;
+    problems.push(`The \`${candidate.toolName}\` tool is present but does not accept ${missing.join(", ")}.`);
   }
-  const properties = parameterNames(tool.parameters);
-  const missing = probe.requiredParameters.filter((name) => !properties.has(name));
-  if (missing.length > 0) {
-    return {
-      id: probe.id,
-      available: false,
-      provider: tool.sourceInfo?.source,
-      recommendation: `The \`${probe.toolName}\` tool is present but does not accept ${missing.join(", ")}. ${probe.recommendation}`,
-    };
-  }
-  return { id: probe.id, available: true, provider: tool.sourceInfo?.source, recommendation: probe.recommendation };
+  return { id: probe.id, available: false, provider, recommendation: [...problems, probe.recommendation].join(" ") };
 }
 
 export interface PrerequisiteReport {

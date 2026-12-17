@@ -43,6 +43,12 @@ test("the host mapping treats Bugbot comments as review threads and skips only C
   assert.match(rowFor("| a built-in PR tool |"), /Pi standalone has none\. A host may expose PR tools; use them only when available and follow their instructions\. Otherwise use the forge command the step gives, such as `gh pr create`\. This is not a skip, so write no skip line\./);
 });
 
+test("the host mapping names both structured-question tools", () => {
+  const row = rowFor("| `AskUserQuestion`, `AskQuestion`");
+  assert.match(row, /`ask_user` \(pi-ask-user\) or `ask_user_question` \(@juicesharp\/rpiv-ask-user-question\)/);
+  assert.match(row, /Call whichever the session has\./);
+});
+
 test("PR event subscriptions depend on host tools, not the delegation backend", () => {
   for (const backend of ["t3", "pi-subagents"] as const) {
     const document = hostMappingDocument("pistack", backend);
