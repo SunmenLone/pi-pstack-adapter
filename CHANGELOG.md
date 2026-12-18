@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. release-please writes new entries from Conventional Commit PR titles.
 
+## [0.14.3](https://github.com/elderfo/pi-pstack-adapter/compare/v0.14.2...v0.14.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **check:** satisfy structured-question with T3 Code replies ([#72](https://github.com/elderfo/pi-pstack-adapter/issues/72)) ([ec18323](https://github.com/elderfo/pi-pstack-adapter/commit/ec18323675836e597cca8287d6afadcdc8d1c43b))
+* **registry:** promote how to adapted and document T3 Code compatibility ([#83](https://github.com/elderfo/pi-pstack-adapter/issues/83)) ([b8338aa](https://github.com/elderfo/pi-pstack-adapter/commit/b8338aa6273b0bac7379ffcc5d1c7ec0edb52cf5))
+
 ## [0.14.2](https://github.com/elderfo/pi-pstack-adapter/compare/v0.14.1...v0.14.2) (2026-12-15)
 
 
