@@ -59,6 +59,22 @@ test("the host mapping sends /tmp scratch paths and mktemp to a git-ignored .wor
   }
 });
 
+test("the host mapping protects T3 thread worktrees from worktree cleanup and reports them separately", () => {
+  for (const backend of ["t3", "pi-subagents", "subagentura"] as const) {
+    const document = hostMappingDocument("pistack", backend);
+    const rows = document.split("\n").filter((line) => line.startsWith("| removing worktrees,"));
+    assert.equal(rows.length, 1, `one worktree cleanup row for ${backend}`);
+    const row = rows[0] ?? "";
+    assert.match(row, /`git worktree remove --force <path>` or `rm -rf` on a path from `git worktree list` in `poteto-mode`'s worktree cleanup/);
+    assert.match(row, /`\$T3CODE_HOME\/worktrees\/` \(`~\/\.t3\/worktrees\/` when `T3CODE_HOME` is unset\)/);
+    assert.match(row, /its `safe` bucket is no evidence that a T3 thread worktree is unused/);
+    assert.match(row, /Never remove a worktree under that folder, with `git worktree remove`, `rm -rf`, or anything else, unless the T3 thread that owns it is archived and the user explicitly confirms removing that exact path\./);
+    assert.match(row, /Report T3 thread worktrees in their own section of the reply, `T3 thread worktrees`, apart from the ordinary cleanup candidates/);
+    assert.match(row, /hold back every one the user has not confirmed/);
+    assert.doesNotMatch(row, /\*\*skip\*\*/, "the row is a safeguard, not a skip");
+  }
+});
+
 test("PR event subscriptions depend on host tools, not the delegation backend", () => {
   for (const backend of ["t3", "pi-subagents"] as const) {
     const document = hostMappingDocument("pistack", backend);
