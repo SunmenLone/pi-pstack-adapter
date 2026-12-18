@@ -40,7 +40,23 @@ test("the host mapping maps upstream's subagent fields to what Pi's backends can
 test("the host mapping treats Bugbot comments as review threads and skips only Cursor's own machinery", () => {
   assert.match(rowFor("| Bugbot |"), /ordinary review threads, so triage them with the forge command the step gives.*When the PR has no Bugbot check or comment, \*\*skip\*\* a step that starts, waits for, or configures Bugbot\./);
   assert.match(rowFor("| Cursor cloud agents"), /runs locally.*\*\*Skip\*\* a step that needs the cloud agent itself/);
-  assert.match(rowFor("| a built-in PR tool |"), /Pi standalone has none\. A host may expose PR tools; use them only when available and follow their instructions\. Otherwise use the forge command the step gives, such as `gh pr create`\. This is not a skip, so write no skip line\./);
+});
+
+test("the host mapping defers T3 GitHub writes to host instructions and gh, and keeps pull_request_read", () => {
+  for (const backend of ["t3", "pi-subagents", "subagentura"] as const) {
+    const document = hostMappingDocument("pistack", backend);
+    const rows = document.split("\n").filter((line) => line.startsWith("| a built-in PR tool |"));
+    assert.equal(rows.length, 1, `one built-in PR tool row for ${backend}`);
+    const row = rows[0] ?? "";
+    assert.match(row, /On T3 Code, which exposes `mcp__t3-code__pull_request_\*` tools, GitHub writes follow the host's instruction files, such as `AGENTS\.md` or `CLAUDE\.md`, and default to `gh`/);
+    assert.match(row, /open a PR with `gh pr create`/);
+    assert.match(row, /reply to or resolve review threads with `gh api`, using `gh api graphql` to resolve a thread/);
+    assert.match(row, /Never write through T3's `pull_request_\*` write tools, such as `pull_request_create` or `pull_request_respond`: they run in T3's server under T3's own GitHub identity/);
+    assert.match(row, /Read tools such as `pull_request_read` stay allowed\./);
+    assert.match(row, /Otherwise use the forge command the step gives, such as `gh pr create`\. This is not a skip, so write no skip line\./);
+    assert.doesNotMatch(row, /A host may expose PR tools; use them only when available/, "T3's PR write tools are no longer the default");
+    assert.doesNotMatch(row, /\*\*skip\*\*/);
+  }
 });
 
 test("the host mapping sends /tmp scratch paths and mktemp to a git-ignored .work/ folder", () => {
