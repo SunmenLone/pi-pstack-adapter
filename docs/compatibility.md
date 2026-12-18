@@ -525,18 +525,19 @@ Lowering a tier needs one reproduction of the failure and a note saying what bro
 | `typescript-best-practices` | `/skill:pistack-typescript-best-practices` | - | - | - |
 | `unslop` | `/skill:pistack-unslop` | - | - | - |
 
-### adapted (6)
+### adapted (7)
 
 | upstream skill | Pi skill | capabilities | executables | why |
 | --- | --- | --- | --- | --- |
 | `arena` | `/skill:pistack-arena` | `delegation` | `git` | The whole skill is spawning N candidate subagents plus a judge. Since pstack 0.15.36 the judge must come from a model family other than the parent's, and since pstack 0.15.42 from another vendor, where Fable and the other Claude models are one vendor. Its default runners are one Fable, one Opus, and one Gemini model, and since pstack 0.15.43 its default judge pool is one Opus and one Gemini model. The adapter maps the cross-judge pool to the `arena-cross-judge-pool` panel role, which uses `judgment`, then `general` while unset, so when the parent knows its model, the judge comes from the first pool entry from another vendor. When no entry qualifies, arena tries `judgment`, then `general`, and only when neither is from another vendor does it skip the judge, pick the base alone, and say so. The status report and `check` warn when that pool is on one model. When the parent does not know its model, arena tries the pool in order anyway and says the vendor check did not run. Verified end to end in Pi on Linux at pstack 0.15.36 with pi-subagents: two candidates on the `judgment` and `general` roles, then a judge from the family other than the parent's, which scored them. The parent picked a base, took the fixes for two bugs from the other candidate, fixed a third that both shared, and finished with passing tests. It left the candidate worktrees for comparison. Since pstack 0.15.43 the body no longer says to try its default pool when no configured entry qualifies, so the `judgment`, then `general` fallback above follows the earlier text. Since pstack 0.15.44 its default Gemini seat in both lists is `gemini-4-neon-high` instead of `gemini-4-carbon-high`, and since pstack 0.15.46 it is `gemini-4-neon-xhigh`. In Pi the seats come from the configured panels, so neither slug change alters Pi behavior. Neither the pstack 0.15.42 vendor rule nor the pstack 0.15.43, 0.15.44, and 0.15.46 text has run in Pi. |
 | `create-formal-verification-skill` | `/skill:pistack-create-formal-verification-skill` | - | - | Manual invocation only; no delegation. It installs or runs the verification tool it chooses and temporarily breaks product code to prove the check. Generated skills belong under `.pi/skills/` in Pi. Verified on a Windows Node finite-state fixture; other toolchains need their own prerequisites. Since pstack 0.15.32, a generated TLA+ check tells the next agent to read its results with statechart, which has its own prerequisites. |
 | `create-verification-skill` | `/skill:pistack-create-verification-skill` | - | - | Only the generated skill's output path needs remapping to Pi's skill directory. |
-| `interrogate` | `/skill:pistack-interrogate` | `delegation` | `git` | Multi-model adversarial review is entirely one subagent per configured model. Since pstack 0.15.36 it picks adversaries the way arena picks runners, from the `interrogate reviewers` line, and gives each one its own worktree with the scope's uncommitted changes. Each adversary must prove a finding with a run, and the skill keeps only findings whose command it reruns and sees fail. It reports findings and applies no fixes, but adversaries write and run repro commands, and the skill reruns them, all with your permissions. A worktree is not a sandbox, so read each repro before it reruns, especially on code you do not trust. The rubric, the lead's judgment, and the code-quality lens are gone. Verified end to end in Pi on Linux at pstack 0.15.36 with pi-subagents: two adversaries on the `judgment` and `general` roles, from two model families, each in its own worktree, proved the same two real bugs, and the skill reran both repros before it reported them. It left the adversary worktrees in the temporary folder and named the commands that remove them. |
+| `how` | `/skill:pistack-how` | `delegation` | - | Since pstack 0.15.42 it spawns one read-only subagent that explores and explains in one pass, and nothing runs inline. Verified end to end in a T3 Code thread on Linux at pstack 0.15.51 with adapter 0.14.2, through `delegate_task`: the parent passed `pstack:general` as the child's model, the adapter ran the child on that role's first pool entry and its thinking, the child explained how the adapter routes a role reference, naming the files and functions, and `git status` afterward showed the shared checkout unchanged. It has also started its child through pi-subagentura. The pi-subagents path has not run. |
+| `interrogate` | `/skill:pistack-interrogate` | `delegation` | `git` | Multi-model adversarial review is entirely one subagent per configured model. Since pstack 0.15.36 it picks adversaries the way arena picks runners, from the `interrogate reviewers` line, and gives each one its own worktree with the scope's uncommitted changes. Each adversary must prove a finding with a run, and the skill keeps only findings whose command it reruns and sees fail. It reports findings and applies no fixes, but adversaries write and run repro commands, and the skill reruns them, all with your permissions. A worktree is not a sandbox, so read each repro before it reruns, especially on code you do not trust. The rubric, the lead's judgment, and the code-quality lens are gone. Verified end to end in Pi on Linux at pstack 0.15.36 with pi-subagents: two adversaries on the `judgment` and `general` roles, from two model families, each in its own worktree, proved the same two real bugs, and the skill reran both repros before it reported them. It left the adversary worktrees in the temporary folder and named the commands that remove them. In a T3 Code thread on Linux at pstack 0.15.51 with adapter 0.14.2, three adversaries on the configured `interrogate-reviewers` seats ran as `delegate_task` children with `isolation: "worktree"`, each proved the same two planted bugs, and the parent reran both repros before it reported them. A T3 worktree child starts from the last commit, so the parent saved the uncommitted scope as a patch in a folder Git ignores and made applying it each child's first step; the host mapping does not say that yet. T3 rejected one seat's configured thinking level for its model, so that seat ran one level lower. |
 | `ketchup` | `/skill:pistack-ketchup` | - | - | Read-only. Pi has no `/visualize` skill or image generation, so its visuals are Mermaid diagrams and screenshots that already exist. It checks PR and CI state only for work the chat touched. |
 | `show-me-your-work` | `/skill:pistack-show-me-your-work` | `delegation` | - | The mandatory cross-model review of the trail requires spawning a subagent on another vendor's model, which since pstack 0.15.43 replaces another model family. Verified end to end in Pi on Linux at pstack 0.15.36 with pi-subagents: it kept a decision log the repository ignores, and its reviewer on another model family read the parent's Pi session file and checked each row against it. Its own scripts ran unchanged. The vendor wording has not run in Pi. |
 
-### dependency-gated (12)
+### dependency-gated (11)
 
 | upstream skill | Pi skill | capabilities | executables | why |
 | --- | --- | --- | --- | --- |
@@ -545,7 +546,6 @@ Lowering a tier needs one reproduction of the failure and a note saying what bro
 | `blast-radius` | `/skill:pistack-blast-radius` | - | `git`, `gh` | Needs git and gh to read the diff, commits, and PR before any analysis. |
 | `correct` | `/skill:pistack-correct` | - | `git` | Mines commit history, then commits fixes and edits lint, CI, and agent instruction files. Run it on a branch you will review. |
 | `figure-it-out` | `/skill:pistack-figure-it-out` | `delegation` | - | Phase B fan-out and the architect/arena routing require parallel subagents. |
-| `how` | `/skill:pistack-how` | `delegation` | - | Since pstack 0.15.42 it spawns one read-only subagent that explores and explains in one pass, and nothing runs inline. That path has not run in Pi. |
 | `maintain-formal-verification-skill` | `/skill:pistack-maintain-formal-verification-skill` | - | `git` | Verified end to end on a Windows Node finite-state fixture at pstack 0.15.28. Manual invocation only; no delegation. It diffs the covered code with git from the verify skill's sync commit, edits only the verification and the verify skill, and temporarily breaks product code to prove an updated check can still fail. In Pi, look for the verify skill under `.pi/skills/`; the verification tool needs its own prerequisites. |
 | `maintain-verification-skill` | `/skill:pistack-maintain-verification-skill` | `delegation` | - | Source wave launches one read-only subagent per feature file. |
 | `no-comments` | `/skill:pistack-no-comments` | `delegation` | `git` | Step 1 must spawn the `pistack-comment-sicko` agent; the skill only triages its report. |
@@ -565,7 +565,7 @@ Lowering a tier needs one reproduction of the failure and a note saying what bro
 | `reflect` | `/skill:pistack-reflect` | - | - | Since pstack 0.15.43 it spawns no subagents. It reads the active transcript itself, which the host mapping points at the current Pi session file, and shows accepted, rejected, and backlog findings for approval before it edits a skill. Its create-skill routing is gone. Verified end to end in Pi on Linux at pstack 0.15.36 with pi-subagents, before that change: three reviewers on two model families and a synthesizer read the session file, and the run found a regression the earlier review missed. When told to apply two edits, it copied the upstream skill from the plugin directory to a Pi skill location under a new name and edited only the copy. The inline path has not run in Pi. It never opens a PR or pushes. |
 | `reframe` | `/skill:pistack-reframe` | - | - | New in pstack 0.15.48. Manual invocation only; no delegation, structured question, or executable. From the user's files and description, it lists the problems an ambiguous description could name, then gives 8 to 12 ranked expert terms, each with a real project and a link, borrows terms from 2 or 3 neighboring fields, names what the user left out, and rewrites the description with the new words. It does not do the task. Its body tells the agent to open every link and cut any citation it cannot confirm, but names no tool for that. Stock Pi has no web tool, so the check needs a web extension or a command such as `curl` in `bash`, and without either every citation should be cut. It has not run in Pi. |
 | `statechart` | `/skill:pistack-statechart` | - | `node`, `sh`, `dirname`, `sed` | Lowered from dependency-gated at pstack 0.15.34, because its new scripts crashed on native Windows, a certified platform. Through pstack 0.15.44 the scripts started `/bin/sh` by that path to stop TLC's process group. Node cannot start it there even when `sh` is on PATH, and with no error handler the run exited 1 with `spawn /bin/sh ENOENT`. It wrote no output and left an empty hidden staging folder beside the output folder and an empty `statechart-` folder in the temporary folder. Since pstack 0.15.46 the scripts start no `/bin/sh`. A Node helper force-stops TLC's process tree, with `taskkill /t /f` on Windows, which ships with Windows, and with a process-group `SIGKILL` elsewhere, then recursively deletes both staging folders, never the output folder. The scripts also read TLC output with Windows line ends, and the body says to run `node --disable-warning=ExperimentalWarning <skill dir>/scripts/statechart.ts` on native Windows instead of the POSIX launcher. That fix has not run in Pi on any platform, so the tier stays experimental. Until a Pi run on native Windows succeeds, prefer Linux, macOS, or WSL. `/pistack-check` clears it on Windows, because the gates are found. Verified end to end on a Linux checkout fixture at pstack 0.15.34, and again at pstack 0.15.36, where it found the uncapped refill in a token bucket as the shortest path to a broken rule. The Windows end-to-end evidence from pstack 0.15.32 and 0.15.30 describes the scripts it replaced. Manual invocation only; no delegation or structured question. `scripts/statechart` is a POSIX `sh` launcher for TypeScript scripts, and it runs `dirname` and `sed` on every start. It runs the scripts under Node 22.18 to 22.x or Node 23.6 or later, then Bun 1.1.5 or later, then Deno 2.0 or later, and exits with code 127 when none is found. The prerequisite check gates on `node` but cannot check its version. The launcher does: with only an older Node on PATH, it names the versions it needs and exits 127. The command checks a TLA+ spec with TLC and writes `report.md` and TLC output to a new or empty `--out` folder, `SPEC-chart` beside the spec by default, and refuses a folder that is not empty. It also writes `chart.mmd`, except when TLC finds more than 500 states and no rule breaks. It stages its work in a hidden folder beside the output folder and in the system temporary folder, and deletes both. TLC runs from `TLA2TOOLS`, the path to a downloaded `tla2tools.jar`, with the binary in `JAVA` or `java` from PATH. Without `TLA2TOOLS`, it uses TLC 1.7.4 and Java temurin-25 from `mise`, and installs whichever is missing with `mise`, which needs the network. `JAVA` then changes only the binary that runs TLC, and does not skip the `mise` lookup or install of Java. Either `mise` or `TLA2TOOLS` with Java works, so neither is gated, and the script names what is missing when neither is set up. It imports the `--view` module as JavaScript with full process permissions, so review an existing view before you run it. Since pstack 0.15.34 the scripts render no images and do not run `npm`. For an image, the body has the agent install `pele@1.9.0` with `npm` once, outside the repository, which needs `npm` and the network, and render SVG with it. The body does not ask for `--ignore-scripts`, so pass it, and rendering still imports Pele with full process permissions. Run it in a scratch folder outside the repository. Git for Windows bundles `sh`, `dirname`, and `sed`, but not `node`, `mise`, or Java. At pstack 0.15.42 the Mermaid backend can draw the edges into a nested state as one edge into its parent plus start edges inside it, and a SANY parse failure reruns SANY to print its errors. Those script changes add no executable, leave the `/bin/sh` launcher unchanged, and have not run in Pi. Since pstack 0.15.49 the same command also takes `FILE.lean THEOREM [--view FILE] [--tactics] [--out DIR]`. It elaborates a Lean 4 proof pinned to Lean `v4.34.1`, or a standalone `.lean` file, and writes up to four files: `lemmas.mmd`, `report.md`, `facts.json`, and `proof.mmd` when the theorem has tactic steps, by default to `<short-theorem>-proof` beside the file. It finds Lean through `LEAN_SYSROOT`, then `lean` and `lake` on PATH, then a checksum-pinned `mise` `http:lean` install, which needs the network and has no Windows asset. On native Windows it therefore needs `LEAN_SYSROOT` or Lean on PATH, and Git for Windows bundles neither `lean` nor `lake`. Lean is needed only for `.lean` inputs, so it is not gated. In a Lake package it runs `lake setup-file` in place, which writes the gitignored `.lake/` folder and can create `lake-manifest.json`, and elaborates the lakefile. Since pstack 0.15.50 the body tells the agent to copy a Lake package into a temporary folder before a run, so `.lake/` stays out of the checkout, and says `--out` must be new or empty in both modes. `proof.mmd` boxes can also show an `Open goal` outcome. The scripts did not change at 0.15.50 or 0.15.51. It elaborates every `.lean` input, a standalone file or a package's code, with full process permissions, so review a file or package you do not trust before you chart it. The Lean path has not run in Pi on any platform. |
-| `swarm` | `/skill:pistack-swarm` | `delegation` | - | Cloud background workers and cloud_base_branch have no Pi mapping; only local fan-out approximates it. |
+| `swarm` | `/skill:pistack-swarm` | `delegation` | - | Cloud background workers and cloud_base_branch have no Pi mapping; only local fan-out approximates it. In a T3 Code thread on Linux at pstack 0.15.51 with adapter 0.14.2, two local read-only workers on `pstack:general` covered a two-slice partition as `delegate_task` children in `mode: "async"`, each reported `ISSUES` with the commit and method its brief named, and the parent merged them into one report. Its todolist and the respawn of a worker that misses its brief did not run, so the tier stays experimental. |
 
 ### unsupported (1)
 
@@ -623,12 +623,13 @@ pool that the model filter allows, and then applies the filter as for any other 
 pi-subagents this covers each `args.tasks` child of `workflow: "parallel"` too. A `pstack:` reference
 in a `subagent` child's `agent` field is blocked with a reason that names the corrected call, since
 pi-subagents would otherwise fail it with "Unknown agent" and no hint. Unit and integration tests drive
-this through the real `tool_call` handler. No workflow has yet run end to end with role
-references, so no tier claim rests on them.
+this through the real `tool_call` handler. On T3, `how` and `swarm` ran end to end with
+`pstack:general`, and on pi-subagentura `how` did, as the sections below say. No pool override,
+panel through a role reference, or pi-subagents run has been exercised end to end.
 
 Unit tests cover detection, activation order, and the generated instructions for both providers.
-No tier changed when T3 support arrived, because no delegating workflow has yet run end to end
-through `delegate_task`. That run is the evidence the tier rules above require.
+When T3 support arrived no tier changed. The first delegating runs through `delegate_task`, in
+the [T3 Code](#t3-code) section, raised `how` to `adapted`.
 
 ### Questions on the T3 host
 
@@ -682,6 +683,66 @@ similar run on the contributor's own implementation, which routed `pstack:genera
 Unverified on pi-subagentura: panels, group fan-out, worktree children, nested delegation, the
 model filter in a live session, native Windows, and macOS. No tier changed, because only
 `how`, which starts one child, has run through it.
+
+## T3 Code
+
+T3 Code runs Pi as one of its providers, with its own rules for the agent: `ask_user` and
+`subagent` are off, so questions go in the reply; children start only through `delegate_task`,
+see only their `task`, and start no agents of their own unless the task says so; a finished
+child wakes the parent, and a PR or CI wait uses `watch_pull_request`, so nothing polls; a child
+that needs its own checkout gets one from `isolation: "worktree"`, which starts at the parent's
+last commit; and each thread runs in its own worktree that T3 owns. A deployment can add rules of
+its own; the one these runs came from writes to GitHub only with `gh` and keeps scratch files
+out of `/tmp`.
+
+Evidence, from one T3 Code thread on Linux on 2026-12-18, with T3 Code
+`0.1.17-nightly.20261217.6360`, Pi on `cliproxyapi/claude-opus-5-5` at `medium`, adapter
+`0.14.2` (installed) at pstack `0.15.51`, and the T3 backend resolved for delegation:
+
+- `how`: one read-only child with `target: { providerInstanceId: "pi", model: "pstack:general" }`.
+  T3 reported the child on `cliproxyapi/claude-opus-5-5` at `medium`, the role's first pool
+  entry, so the adapter rewrote the reference. The child answered with file and function names,
+  and `git status` showed the shared checkout unchanged. `how` rises to `adapted`.
+- `interrogate`: three adversaries, one per configured `interrogate-reviewers` seat, as
+  worktree children. The scope was an uncommitted two-bug change. A worktree child starts from
+  the last commit, so the parent saved the diff as a patch in a folder Git ignores and made
+  `git apply <path>` each child's first step. All three proved both bugs, and the parent reran
+  their commands and saw both fail. T3 refused the `cliproxyapi/kimi-k3` seat at `medium`
+  (`Option thinking must be one of: low, high, max`), so that seat ran at `low`. `interrogate`
+  stays `adapted`.
+- `swarm`: two read-only workers on `pstack:general`, one per slice of an audit of the upstream
+  skill text against these rules, in `mode: "async"`. Both reported `ISSUES` with the commit
+  and method their briefs named, and their findings are the table below. A worker reported
+  `mcp__t3-code__delegate_task` in its own tool list. `swarm` stays `experimental`.
+
+Each skill was checked against those rules by reading its upstream body and the generated host
+mapping. A skill not listed is `native` and names no tool or host behavior, so it works.
+"Works" means no T3 rule blocks it, not that it ran.
+
+| Pi skill | on T3 | evidence and caveats |
+| --- | --- | --- |
+| `/skill:pistack-arena` | works with caveat | Candidates are worktree children. Uncommitted grounding must reach them as a patch (#74), and its `/tmp` fallback breaks the scratch rule (#81). Not run on T3. |
+| `/skill:pistack-architect` | works with caveat | Runs arena for a contested design; from a child, it must be allowed to delegate (#78). Not run on T3. |
+| `/skill:pistack-automate-me` | blocked | Its mining sees only the current thread's sessions (#76). Its questions go in the reply, since #72. |
+| `/skill:pistack-create-verification-skill` | works with caveat | Its example puts per-run state in `/tmp` (#81). |
+| `/skill:pistack-figure-it-out` | works with caveat | Its routing to architect and arena delegates from a child (#78). Not run on T3. |
+| `/skill:pistack-how` | works | Ran end to end, above. |
+| `/skill:pistack-interrogate` | works with caveat | Ran end to end, above, with the patch workaround (#74) and one seat lowered (#75). |
+| `/skill:pistack-maintain-verification-skill` | works with caveat | Its read-only children are read-only by brief only. Not run on T3. |
+| `/skill:pistack-make-bot-ui` | blocked | `unsupported` on every host. |
+| `/skill:pistack-no-comments` | works with caveat | Its child reads `adapter/agents/pistack-comment-sicko.md` as its system prompt. Not run on T3. |
+| `/skill:pistack-no-prose` | works with caveat | Steps 1 and 2 need no host feature. Its ablation's transcript audit cannot find the replicate children's transcripts (#76). Not run on T3. |
+| `/skill:pistack-poteto-mode` | works with caveat | Questions go in the reply, since #72. Babysit, shipping, and autonomous runs poll (#77), owners fan out from a child (#78), PRs open through the host's PR tool (#79), worktree cleanup can remove a live thread's worktree (#80), and pause-safely writes to `/tmp` (#81). Not run on T3. |
+| `/skill:pistack-recall` | blocked | Earlier threads' sessions are in other folders, which the host mapping forbids (#76). |
+| `/skill:pistack-reflect` | works | Reads the current session, and T3 sets `$PI_SESSION_FILE`. Not run on T3. |
+| `/skill:pistack-show-me-your-work` | works with caveat | Its reviewer reads the parent's session file by the path in its brief. Not run on T3. |
+| `/skill:pistack-swarm` | works with caveat | Ran end to end, above, as local workers; cloud workers have no equivalent. |
+| `/skill:pistack-teach` | works with caveat | Runs how, which starts a child; from a child, it must be allowed to delegate (#78). Not run on T3. |
+| `/skill:pistack-benchmark-checklist`, `/skill:pistack-blast-radius`, `/skill:pistack-correct`, `/skill:pistack-create-formal-verification-skill`, `/skill:pistack-ketchup`, `/skill:pistack-ketchup-video`, `/skill:pistack-maintain-formal-verification-skill`, `/skill:pistack-poteto-help`, `/skill:pistack-reframe`, `/skill:pistack-statechart`, `/skill:pistack-why` | works | They use executables, `git`, and `gh` reads or writes, and no T3-specific feature. Not run on T3. |
+
+The status report has one T3 gap of its own: with pi-subagents also installed, it says the
+agents registered with the installed delegation provider while the backend is T3, which has no
+named agents (#82).
 
 ## Skills the adapter replaces
 

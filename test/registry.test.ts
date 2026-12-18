@@ -245,14 +245,40 @@ test("why loses its delegation gate at pstack 0.15.42, while how and teach keep 
   assert.deepEqual(why.executables, ["git", "gh"]);
   assert.match(why.note ?? "", /Since pstack 0\.15\.42 it spawns no subagents\..*The inline path has not run in Pi\./);
   const how = entryFor("how");
-  assert.equal(how.tier, "dependency-gated");
   assert.deepEqual(how.capabilities, ["delegation"]);
   assert.match(how.note ?? "", /one read-only subagent/);
   const teach = entryFor("teach");
   assert.deepEqual(teach.capabilities, ["delegation"]);
   assert.match(teach.note ?? "", /Check why's prerequisites too\./);
   assert.equal(docsRow("why"), `| \`why\` | \`/skill:pistack-why\` | - | \`git\`, \`gh\` | ${why.note} |`);
-  for (const name of ["why", "how", "teach"]) assert.ok(docsSection("dependency-gated")?.includes(docsRow(name) ?? "\0"), name);
+  for (const name of ["why", "teach"]) assert.ok(docsSection("dependency-gated")?.includes(docsRow(name) ?? "\0"), name);
+});
+
+test("how is adapted after its child ran end to end through T3 Code's delegate_task on a role reference", () => {
+  const how = entryFor("how");
+  assert.equal(how.tier, "adapted");
+  assert.deepEqual(how.capabilities, ["delegation"]);
+  assert.match(how.note ?? "", /Verified end to end in a T3 Code thread on Linux at pstack 0\.15\.51 with adapter 0\.14\.2, through `delegate_task`/);
+  assert.match(how.note ?? "", /`pstack:general`/);
+  assert.match(how.note ?? "", /`git status` afterward showed the shared checkout unchanged/);
+  assert.match(how.note ?? "", /The pi-subagents path has not run\./);
+  assert.doesNotMatch(how.note ?? "", /That path has not run in Pi/);
+  assert.ok(docsSection("adapted")?.includes(docsRow("how") ?? "\0"));
+});
+
+test("the T3 Code runs of interrogate and swarm are recorded without raising swarm", () => {
+  const interrogate = entryFor("interrogate");
+  assert.equal(interrogate.tier, "adapted");
+  assert.match(interrogate.note ?? "", /In a T3 Code thread on Linux at pstack 0\.15\.51 with adapter 0\.14\.2, three adversaries/);
+  assert.match(interrogate.note ?? "", /saved the uncommitted scope as a patch/);
+  const swarm = entryFor("swarm");
+  assert.equal(swarm.tier, "experimental");
+  assert.match(swarm.note ?? "", /In a T3 Code thread on Linux at pstack 0\.15\.51 with adapter 0\.14\.2, two local read-only workers/);
+  assert.match(swarm.note ?? "", /so the tier stays experimental\./);
+  for (const [name, tier] of [["interrogate", "adapted"], ["swarm", "experimental"]] as const) {
+    assert.equal(docsRow(name)?.endsWith(` | ${entryFor(name).note} |`), true, name);
+    assert.ok(docsSection(tier)?.includes(docsRow(name) ?? "\0"), name);
+  }
 });
 
 test("every tier heading in the docs counts the registry's skills in that tier", async () => {

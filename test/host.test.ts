@@ -443,7 +443,7 @@ test("the status report names both versions, the resolved commit, the tiers, and
   assert.match(report, /\| delegation \| none available \|/);
   assert.equal(row("agent prompts"), generation.agentPromptsDir);
   assert.match(report, /\| structured-question \| available \| structured multiple-choice questions to the user, met by the `ask_user` tool \|/);
-  assert.match(report, /\| dependency-gated \| 1 \| pistack-how \|/);
+  assert.match(report, /\| adapted \| 1 \| pistack-how \|/);
   assert.match(report, /\| native \| 2 \| pistack-status, pistack-unslop \|/);
 });
 
