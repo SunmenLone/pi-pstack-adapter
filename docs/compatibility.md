@@ -722,22 +722,22 @@ mapping. A skill not listed is `native` and names no tool or host behavior, so i
 | Pi skill | on T3 | evidence and caveats |
 | --- | --- | --- |
 | `/skill:pistack-arena` | works with caveat | Candidates are worktree children. Uncommitted grounding must reach them as a patch (#74), and its `/tmp` fallback goes to a folder Git ignores, `.work/<slug>/`, since #81. Not run on T3. |
-| `/skill:pistack-architect` | works with caveat | Runs arena for a contested design; from a child, it must be allowed to delegate (#78). Not run on T3. |
+| `/skill:pistack-architect` | works with caveat | Runs arena for a contested design; from a child, the host mapping has the parent allow `delegate_task` in its brief, since #78. Not run on T3. |
 | `/skill:pistack-automate-me` | blocked | Its mining sees only the current thread's sessions (#76). Its questions go in the reply, since #72. |
 | `/skill:pistack-create-verification-skill` | works with caveat | Its example puts per-run state in `/tmp`, which the host mapping moves to a folder Git ignores, `.work/<slug>/`, since #81. Not run on T3. |
-| `/skill:pistack-figure-it-out` | works with caveat | Its routing to architect and arena delegates from a child (#78). Not run on T3. |
+| `/skill:pistack-figure-it-out` | works with caveat | Its routing to architect and arena delegates from a child, which the host mapping has the parent allow in its brief, since #78. Not run on T3. |
 | `/skill:pistack-how` | works | Ran end to end, above. |
 | `/skill:pistack-interrogate` | works with caveat | Ran end to end, above, with the patch workaround (#74) and one seat lowered (#75). |
 | `/skill:pistack-maintain-verification-skill` | works with caveat | Its read-only children are read-only by brief only. Not run on T3. |
 | `/skill:pistack-make-bot-ui` | blocked | `unsupported` on every host. |
 | `/skill:pistack-no-comments` | works with caveat | Its child reads `adapter/agents/pistack-comment-sicko.md` as its system prompt. Not run on T3. |
 | `/skill:pistack-no-prose` | works with caveat | Steps 1 and 2 need no host feature. Its ablation's transcript audit cannot find the replicate children's transcripts (#76). Not run on T3. |
-| `/skill:pistack-poteto-mode` | works with caveat | Questions go in the reply, since #72. Babysit, shipping, and autonomous runs poll (#77), owners fan out from a child (#78), GitHub writes, PRs included, go through `gh` and the host's instruction files rather than T3's PR write tools, since #79, worktree cleanup holds back T3 thread worktrees unless their thread is archived and the user confirms the path, and reports them separately, since #80, and pause-safely's resume note and worktree-audit's `mktemp` go to a folder Git ignores, `.work/<slug>/`, since #81. Not run on T3. |
+| `/skill:pistack-poteto-mode` | works with caveat | Questions go in the reply, since #72. Babysit, shipping, and autonomous runs poll (#77), owners fan out from a child, whose brief the host mapping has the parent allow `delegate_task` in, since #78, GitHub writes, PRs included, go through `gh` and the host's instruction files rather than T3's PR write tools, since #79, worktree cleanup holds back T3 thread worktrees unless their thread is archived and the user confirms the path, and reports them separately, since #80, and pause-safely's resume note and worktree-audit's `mktemp` go to a folder Git ignores, `.work/<slug>/`, since #81. Not run on T3. |
 | `/skill:pistack-recall` | blocked | Earlier threads' sessions are in other folders, which the host mapping forbids (#76). |
 | `/skill:pistack-reflect` | works | Reads the current session, and T3 sets `$PI_SESSION_FILE`. Not run on T3. |
 | `/skill:pistack-show-me-your-work` | works with caveat | Its reviewer reads the parent's session file by the path in its brief. Not run on T3. |
 | `/skill:pistack-swarm` | works with caveat | Ran end to end, above, as local workers; cloud workers have no equivalent. |
-| `/skill:pistack-teach` | works with caveat | Runs how, which starts a child; from a child, it must be allowed to delegate (#78). Not run on T3. |
+| `/skill:pistack-teach` | works with caveat | Runs how, which starts a child; from a child, the host mapping has the parent allow `delegate_task` in its brief, since #78. Not run on T3. |
 | `/skill:pistack-benchmark-checklist`, `/skill:pistack-blast-radius`, `/skill:pistack-correct`, `/skill:pistack-create-formal-verification-skill`, `/skill:pistack-ketchup`, `/skill:pistack-ketchup-video`, `/skill:pistack-maintain-formal-verification-skill`, `/skill:pistack-poteto-help`, `/skill:pistack-reframe`, `/skill:pistack-statechart`, `/skill:pistack-why` | works | They use executables, `git`, and `gh` reads or writes, and no T3-specific feature. Not run on T3. |
 
 With pi-subagents also installed, the status report says the agents are registered as named

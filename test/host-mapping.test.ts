@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { HOST_PRECEDENCE, CLOSING_PRECEDENCE, hostMappingDocument, wrapper } from "../src/generate.ts";
+import { HOST_PRECEDENCE, CLOSING_PRECEDENCE, T3_DELEGATION_ALLOWED_LINE, T3_DELEGATION_DENIED_LINE, hostMappingDocument, wrapper } from "../src/generate.ts";
 import { entryFor } from "../src/registry.ts";
 
 const mapping = hostMappingDocument("pistack", "t3");
@@ -40,6 +40,29 @@ test("the host mapping maps upstream's subagent fields to what Pi's backends can
 test("the host mapping treats Bugbot comments as review threads and skips only Cursor's own machinery", () => {
   assert.match(rowFor("| Bugbot |"), /ordinary review threads, so triage them with the forge command the step gives.*When the PR has no Bugbot check or comment, \*\*skip\*\* a step that starts, waits for, or configures Bugbot\./);
   assert.match(rowFor("| Cursor cloud agents"), /runs locally.*\*\*Skip\*\* a step that needs the cloud agent itself/);
+});
+
+test("the T3 section tells a parent to allow delegate_task in the brief of a delegating workflow, and to forbid it otherwise", () => {
+  for (const backend of ["t3", "pi-subagents", "subagentura"] as const) {
+    const document = hostMappingDocument("pistack", backend);
+    const section = document.split(/^### /m).find((part) => part.startsWith("T3 Code: `mcp__t3-code__delegate_task`")) ?? "";
+    assert.ok(section !== "", backend);
+    const rules = section.split("\n- ").filter((bullet) => bullet.startsWith("Permission to delegate:"));
+    assert.equal(rules.length, 1, `one permission rule for ${backend}`);
+    const rule = (rules[0] ?? "").replace(/\s+/g, " ");
+    assert.match(rule, /T3 Code tells every child to do the work itself and start no agents unless its `task` says to/, backend);
+    assert.match(rule, /A workflow delegates when the `check` report for its skill names a delegation tool/, backend);
+    for (const skill of ["poteto-mode", "teach", "how", "figure-it-out", "architect", "arena", "poteto-agent", "interrogate"]) {
+      assert.ok(rule.includes(`\`pistack-${skill}\``), `${backend} names pistack-${skill}`);
+    }
+    assert.ok(rule.includes(`put this line in its brief, verbatim, with \`<workflow>\` the Pi skill name: "${T3_DELEGATION_ALLOWED_LINE}"`), backend);
+    assert.ok(rule.includes(`For every other child, put this line in its brief instead: "${T3_DELEGATION_DENIED_LINE}"`), backend);
+    assert.match(rule, /A child that starts agents of its own follows the same rule for each of them\.$/, backend);
+    assert.ok(section.indexOf("Permission to delegate:") > section.indexOf("Nested delegation:"), "it follows the nested-delegation rule");
+    assert.equal(document.split("Permission to delegate:").length, 2, `only the T3 section carries it in ${backend}`);
+  }
+  assert.match(T3_DELEGATION_ALLOWED_LINE, /^You may start agents with `delegate_task` for <workflow>.*Start no agents for anything else\.$/);
+  assert.equal(T3_DELEGATION_DENIED_LINE, "Do the work yourself, and start no agents.");
 });
 
 test("the host mapping defers T3 GitHub writes to host instructions and gh, and keeps pull_request_read", () => {

@@ -520,6 +520,22 @@ ${MODEL_POLICY_SECTION}
 ${sections.join("\n\n")}`;
 }
 
+export const T3_DELEGATION_ALLOWED_LINE = "You may start agents with `delegate_task` for <workflow>, as the pstack adapter's host mapping says, and pass this permission on only to a child that runs a workflow that delegates. Start no agents for anything else.";
+export const T3_DELEGATION_DENIED_LINE = "Do the work yourself, and start no agents.";
+
+function t3NestedPermissionRule(namespace: string): string {
+  return `Permission to delegate: T3 Code tells every child to do the work itself and start no
+  agents unless its \`task\` says to, so a child that runs a workflow that delegates needs that
+  permission in its brief. A workflow delegates when the \`check\` report for its skill names a
+  delegation tool, such as \`${namespace}-poteto-mode\` with an owner that fans out,
+  \`${namespace}-teach\`, which runs \`${namespace}-how\`, \`${namespace}-figure-it-out\`, which runs
+  \`${namespace}-architect\` and \`${namespace}-arena\`, or \`${namespace}-poteto-agent\` running
+  \`${namespace}-arena\` or \`${namespace}-interrogate\`. For such a child, put this line in its
+  brief, verbatim, with \`<workflow>\` the Pi skill name: "${T3_DELEGATION_ALLOWED_LINE}"
+  For every other child, put this line in its brief instead: "${T3_DELEGATION_DENIED_LINE}" A
+  child that starts agents of its own follows the same rule for each of them.`;
+}
+
 function t3Section(namespace: string): string {
   return `### T3 Code: \`${T3_DELEGATE_TOOL}\`
 
@@ -539,6 +555,7 @@ function t3Section(namespace: string): string {
   reference always runs on the \`pi\` provider, so the adapter blocks one with another
   \`providerInstanceId\` or \`driverKind\`.
 - ${NESTED_DELEGATION_RULE}
+- ${t3NestedPermissionRule(namespace)}
 - If T3 rejects the thinking level for the picked model, lower it with a \`:<level>\` suffix to a
   level that \`${T3_CAPABILITIES_TOOL}\` lists for that model, and tell the user. Do not switch to
   another model.
