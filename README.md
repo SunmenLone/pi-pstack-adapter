@@ -116,7 +116,9 @@ run the subagents:
   `subagent_isolated` tool, so you need no second sub-agent extension. It has no named agents, so
   a child reads the pstack agent's prompt file instead.
 
-For multiple-choice questions, install `pi-ask-user`:
+For multiple-choice questions outside T3 Code, install `pi-ask-user`. Inside T3 Code, which turns
+`ask_user` off, you need nothing extra: workflows put their questions in the agent's reply, and
+`/pistack-status` says which of the two answers questions in the session.
 
 ```bash
 pi install npm:pi-subagents

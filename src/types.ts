@@ -23,6 +23,8 @@ export type CapabilityId = "delegation" | "structured-question";
 
 export type DelegationProvider = "t3" | "pi-subagents" | "subagentura";
 
+export type QuestionPath = "ask_user" | "t3-reply";
+
 export interface RegistryEntry {
   readonly tier: SupportTier;
   readonly capabilities: readonly CapabilityId[];
@@ -91,6 +93,7 @@ export interface CapabilityStatus {
   readonly available: boolean;
   readonly provider?: string;
   readonly backend?: DelegationProvider;
+  readonly questionPath?: QuestionPath;
   readonly tools?: readonly string[];
   readonly recommendation: string;
 }

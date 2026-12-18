@@ -1,6 +1,6 @@
 import { CERTIFIED } from "./certified.ts";
 import { DEFAULT_NAMESPACE } from "./namespace.ts";
-import { CAPABILITY_LABELS, MODEL_ROLES, PANEL_DEFAULT_ROLES, PANEL_ROLES, SKILL_PANELS, TIER_ORDER, renderNote } from "./registry.ts";
+import { CAPABILITY_LABELS, MODEL_ROLES, PANEL_DEFAULT_ROLES, PANEL_ROLES, SKILL_PANELS, T3_REPLY_QUESTION_RULE, TIER_ORDER, renderNote } from "./registry.ts";
 import type { AdapterConfig, ModelSpec } from "./config.ts";
 import { trustWarning } from "./config.ts";
 import { type FilterOrigin, briefLine, describeOrigin, filterOf, isRestricting } from "./filter.ts";
@@ -90,7 +90,7 @@ export function renderStatus(input: StatusInput): string {
   lines.push(`| --- | --- | --- |`);
   for (const capability of input.capabilities) {
     const note = capability.available
-      ? CAPABILITY_LABELS[capability.id]
+      ? `${CAPABILITY_LABELS[capability.id]}${describeQuestionPath(capability)}`
       : capability.recommendation;
     lines.push(`| ${capability.id} | ${capability.available ? "available" : "missing"} | ${note} |`);
   }
@@ -313,6 +313,12 @@ function extraRoles(config: AdapterConfig): string[] {
     .sort();
 }
 
+function describeQuestionPath(capability: CapabilityStatus): string {
+  if (capability.questionPath === "ask_user") return ", met by the `ask_user` tool";
+  if (capability.questionPath === "t3-reply") return ", met by reply-routed questions on the T3 Code host (`ask_user` is off there)";
+  return "";
+}
+
 function describeDelegation(capabilities: readonly CapabilityStatus[]): string {
   const backend = capabilities.find((capability) => capability.id === "delegation")?.backend;
   if (!backend) return "none available";
@@ -351,10 +357,17 @@ export function renderCheck(
   report: PrerequisiteReport,
   {
     delegation,
+    questions,
     panels,
     policy,
     namespace = DEFAULT_NAMESPACE,
-  }: { readonly delegation?: CapabilityStatus; readonly panels?: string; readonly policy?: string; readonly namespace?: string } = {},
+  }: {
+    readonly delegation?: CapabilityStatus;
+    readonly questions?: CapabilityStatus;
+    readonly panels?: string;
+    readonly policy?: string;
+    readonly namespace?: string;
+  } = {},
 ): string {
   const parts = [`\`/skill:${skill.generatedName}\` is tier **${skill.tier}**.`];
   if (entry.note) parts.push(renderNote(entry.note, namespace));
@@ -372,6 +385,9 @@ export function renderCheck(
     parts.push(
       delegation?.backend ? delegationInstruction(delegation.backend, delegation.tools) : "No delegation tool is usable in this session, so do not delegate.",
     );
+  }
+  if (skill.capabilities.includes("structured-question") && questions?.questionPath === "t3-reply") {
+    parts.push(`Questions: \`structured-question\` is met by reply-routed questions on the T3 Code host. ${T3_REPLY_QUESTION_RULE}`);
   }
   if (panels && skill.tier !== "unsupported") parts.push(panels);
   if (policy && skill.capabilities.includes("delegation") && skill.tier !== "unsupported") parts.push(policy);

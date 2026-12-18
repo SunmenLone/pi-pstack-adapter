@@ -392,6 +392,7 @@ export default function (pi: ExtensionAPI) {
       checkPrerequisites(skill.capabilities, current, skill.executables, executables.has, shellProblems),
       {
         delegation: current.find((capability) => capability.id === "delegation"),
+        questions: current.find((capability) => capability.id === "structured-question"),
         panels: panels ? renderPanels(state.config, panels, { filter: filterOf(origin), parentModel }) : undefined,
         policy: renderModelPolicy(state.config, origin, parentModel),
         namespace: state.config.namespace,

@@ -442,9 +442,33 @@ test("the status report names both versions, the resolved commit, the tiers, and
   assert.match(report, /\| delegation order \| t3, then pi-subagents, then subagentura \|/);
   assert.match(report, /\| delegation \| none available \|/);
   assert.equal(row("agent prompts"), generation.agentPromptsDir);
-  assert.match(report, /\| structured-question \| available \|/);
+  assert.match(report, /\| structured-question \| available \| structured multiple-choice questions to the user, met by the `ask_user` tool \|/);
   assert.match(report, /\| dependency-gated \| 1 \| pistack-how \|/);
   assert.match(report, /\| native \| 2 \| pistack-status, pistack-unslop \|/);
+});
+
+test("the status report says reply-routed questions met structured-question on the T3 host", () => {
+  const root = makeTempDir("status-t3");
+  const pluginDir = writePluginFixture(root, { skills: [{ name: "unslop", body: "b\n" }] });
+  const source: ResolvedSource = { selection: { kind: "local", path: root }, trust: "local", checkoutDir: root, pluginDir };
+  const input = {
+    adapterVersion: "0.1.0",
+    config: mergeConfig([{ label: "global", values: { localPath: root } } as never]),
+    source,
+    upstreamVersion: "0.15.2",
+    generation: generate({ source, namespace: "pistack", cacheRoot: join(root, "cache"), adapterVersion: "0.1.0", force: true }),
+    platform: "supported" as const,
+    platformName: "linux",
+    modeActive: false,
+    cacheRoot: join(root, "cache"),
+    bootstrapped: false,
+  };
+
+  const inT3 = renderStatus({ ...input, capabilities: detectCapabilities([T3_DELEGATE_TOOL], "t3", INSIDE_T3) });
+  assert.match(inT3, /\| structured-question \| available \| structured multiple-choice questions to the user, met by reply-routed questions on the T3 Code host \(`ask_user` is off there\) \|/);
+
+  const plain = renderStatus({ ...input, capabilities: detectCapabilities([], "t3", { platform: "linux" }) });
+  assert.match(plain, /\| structured-question \| missing \| Install a structured question provider/);
 });
 
 test("the status report shows every model role, configured or inherited", () => {

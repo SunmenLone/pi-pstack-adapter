@@ -630,6 +630,17 @@ Unit tests cover detection, activation order, and the generated instructions for
 No tier changed when T3 support arrived, because no delegating workflow has yet run end to end
 through `delegate_task`. That run is the evidence the tier rules above require.
 
+### Questions on the T3 host
+
+The `structured-question` capability is satisfied by an `ask_user` tool that accepts `question`
+and `options`. T3 Code turns `ask_user` off and routes questions through the agent's reply, so on
+the T3 host the capability also counts as met by reply-routed questions. The T3 host is proved as
+for delegation: the extension at `T3_PI_MCP_EXTENSION_PATH` registered a callable
+`mcp__t3-code__` tool. Outside T3, the capability still needs `ask_user`. The status report says
+which path met it, and `/pistack-check` tells the model to put each question in its reply when
+the reply path is in use. No tier changed, because no question step has yet run end to end
+through a T3 reply.
+
 ### pi-subagentura
 
 pi-subagentura's `subagent_isolated` counts only when it accepts `task`, `model`,

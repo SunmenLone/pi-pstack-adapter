@@ -153,6 +153,12 @@ export function gatesSubagenturaWorkflow(tools: readonly ToolPresence[], host: D
   return workflows.length === 0 || !workflows.every(provablyElsewhere);
 }
 
+export function onT3Host(tools: readonly ToolPresence[], host: DelegationHost): boolean {
+  return tools.some(
+    (tool) => tool.name.startsWith(T3_TOOL_PREFIX) && tool.exposure !== "hidden" && fromT3Bridge(tool, host),
+  );
+}
+
 function fromT3Bridge(tool: ToolPresence, host: DelegationHost): boolean {
   const owner = tool.sourceInfo?.path;
   if (!host.t3BridgePath || !owner) return false;
