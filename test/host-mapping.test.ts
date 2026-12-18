@@ -43,6 +43,22 @@ test("the host mapping treats Bugbot comments as review threads and skips only C
   assert.match(rowFor("| a built-in PR tool |"), /Pi standalone has none\. A host may expose PR tools; use them only when available and follow their instructions\. Otherwise use the forge command the step gives, such as `gh pr create`\. This is not a skip, so write no skip line\./);
 });
 
+test("the host mapping sends /tmp scratch paths and mktemp to a git-ignored .work/ folder", () => {
+  for (const backend of ["t3", "pi-subagents", "subagentura"] as const) {
+    const document = hostMappingDocument("pistack", backend);
+    const rows = document.split("\n").filter((line) => line.startsWith("| a scratch path under `/tmp`"));
+    assert.equal(rows.length, 1, `one /tmp row for ${backend}`);
+    const row = rows[0] ?? "";
+    assert.match(row, /`\/tmp\/arena-<slug>\/candidate-<n>\/`, `\/tmp\/<slug>-resume\.md`, or `NOTES_DATA_DIR=\/tmp\/notes-verify-\$RUN_ID`, and a script that calls `mktemp` \|/);
+    assert.match(row, /\| a folder Git ignores, `\.work\/<slug>\/` at the top of the working tree that `git rev-parse --show-toplevel` prints, after adding `\.work\/` to the exclude file as the Project store row says\./);
+    assert.match(row, /with `TMPDIR` set to that folder's absolute path, as in `TMPDIR="\$\(git rev-parse --show-toplevel\)\/\.work\/<slug>" bash <script>`/);
+    assert.match(row, /always by its absolute path/);
+    assert.doesNotMatch(row, /\*\*skip\*\*/, "the row is a substitute, not a skip");
+    const projectStore = document.split("\n").find((line) => line.startsWith("| the agent's store")) ?? "";
+    assert.match(projectStore, /`git rev-parse --git-path info\/exclude`/, "the exclude-file rule the /tmp row points to");
+  }
+});
+
 test("PR event subscriptions depend on host tools, not the delegation backend", () => {
   for (const backend of ["t3", "pi-subagents"] as const) {
     const document = hostMappingDocument("pistack", backend);

@@ -721,10 +721,10 @@ mapping. A skill not listed is `native` and names no tool or host behavior, so i
 
 | Pi skill | on T3 | evidence and caveats |
 | --- | --- | --- |
-| `/skill:pistack-arena` | works with caveat | Candidates are worktree children. Uncommitted grounding must reach them as a patch (#74), and its `/tmp` fallback breaks the scratch rule (#81). Not run on T3. |
+| `/skill:pistack-arena` | works with caveat | Candidates are worktree children. Uncommitted grounding must reach them as a patch (#74), and its `/tmp` fallback goes to a folder Git ignores, `.work/<slug>/`, since #81. Not run on T3. |
 | `/skill:pistack-architect` | works with caveat | Runs arena for a contested design; from a child, it must be allowed to delegate (#78). Not run on T3. |
 | `/skill:pistack-automate-me` | blocked | Its mining sees only the current thread's sessions (#76). Its questions go in the reply, since #72. |
-| `/skill:pistack-create-verification-skill` | works with caveat | Its example puts per-run state in `/tmp` (#81). |
+| `/skill:pistack-create-verification-skill` | works with caveat | Its example puts per-run state in `/tmp`, which the host mapping moves to a folder Git ignores, `.work/<slug>/`, since #81. Not run on T3. |
 | `/skill:pistack-figure-it-out` | works with caveat | Its routing to architect and arena delegates from a child (#78). Not run on T3. |
 | `/skill:pistack-how` | works | Ran end to end, above. |
 | `/skill:pistack-interrogate` | works with caveat | Ran end to end, above, with the patch workaround (#74) and one seat lowered (#75). |
@@ -732,7 +732,7 @@ mapping. A skill not listed is `native` and names no tool or host behavior, so i
 | `/skill:pistack-make-bot-ui` | blocked | `unsupported` on every host. |
 | `/skill:pistack-no-comments` | works with caveat | Its child reads `adapter/agents/pistack-comment-sicko.md` as its system prompt. Not run on T3. |
 | `/skill:pistack-no-prose` | works with caveat | Steps 1 and 2 need no host feature. Its ablation's transcript audit cannot find the replicate children's transcripts (#76). Not run on T3. |
-| `/skill:pistack-poteto-mode` | works with caveat | Questions go in the reply, since #72. Babysit, shipping, and autonomous runs poll (#77), owners fan out from a child (#78), PRs open through the host's PR tool (#79), worktree cleanup can remove a live thread's worktree (#80), and pause-safely writes to `/tmp` (#81). Not run on T3. |
+| `/skill:pistack-poteto-mode` | works with caveat | Questions go in the reply, since #72. Babysit, shipping, and autonomous runs poll (#77), owners fan out from a child (#78), PRs open through the host's PR tool (#79), worktree cleanup can remove a live thread's worktree (#80), and pause-safely's resume note and worktree-audit's `mktemp` go to a folder Git ignores, `.work/<slug>/`, since #81. Not run on T3. |
 | `/skill:pistack-recall` | blocked | Earlier threads' sessions are in other folders, which the host mapping forbids (#76). |
 | `/skill:pistack-reflect` | works | Reads the current session, and T3 sets `$PI_SESSION_FILE`. Not run on T3. |
 | `/skill:pistack-show-me-your-work` | works with caveat | Its reviewer reads the parent's session file by the path in its brief. Not run on T3. |
