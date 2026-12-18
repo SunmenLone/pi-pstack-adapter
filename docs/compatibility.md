@@ -740,9 +740,9 @@ mapping. A skill not listed is `native` and names no tool or host behavior, so i
 | `/skill:pistack-teach` | works with caveat | Runs how, which starts a child; from a child, it must be allowed to delegate (#78). Not run on T3. |
 | `/skill:pistack-benchmark-checklist`, `/skill:pistack-blast-radius`, `/skill:pistack-correct`, `/skill:pistack-create-formal-verification-skill`, `/skill:pistack-ketchup`, `/skill:pistack-ketchup-video`, `/skill:pistack-maintain-formal-verification-skill`, `/skill:pistack-poteto-help`, `/skill:pistack-reframe`, `/skill:pistack-statechart`, `/skill:pistack-why` | works | They use executables, `git`, and `gh` reads or writes, and no T3-specific feature. Not run on T3. |
 
-The status report has one T3 gap of its own: with pi-subagents also installed, it says the
-agents registered with the installed delegation provider while the backend is T3, which has no
-named agents (#82).
+With pi-subagents also installed, the status report says the agents are registered as named
+agents with pi-subagents, and that the active backend, T3 Code `delegate_task`, has none: its
+children read `adapter/agents/<name>.md` (#82).
 
 ## Skills the adapter replaces
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { registerAgents, RUNTIME_AGENT_REGISTER_EVENT, unregisteredAgentDiagnostics } from "../src/agents.ts";
+import { registerAgents, registeredAgentDiagnostics, RUNTIME_AGENT_REGISTER_EVENT, unregisteredAgentDiagnostics } from "../src/agents.ts";
 import { checkPrerequisites, detectCapabilities } from "../src/capabilities.ts";
 import { generate } from "../src/generate.ts";
 import { latestModeToggle, MODE_ENTRY_TYPE, modeInstruction } from "../src/mode.ts";
@@ -194,6 +194,49 @@ test("with T3 as the backend, an unregistered agent is reachable through its pro
   const [diagnostic] = unregisteredAgentDiagnostics([agent], "t3", join("/cache", "adapter", "agents"));
   assert.equal(diagnostic?.level, "info");
   assert.equal(diagnostic?.message.includes(join("/cache", "adapter", "agents", "pistack-poteto-agent.md")), true);
+});
+
+test("in a T3 delegate_task session with pi-subagents installed, status names pi-subagents and says T3 has no named agents", () => {
+  const bus = {
+    emit(event: string, payload: unknown) {
+      if (event !== RUNTIME_AGENT_REGISTER_EVENT) return;
+      (payload as { result: unknown }).result = { ok: true, registration: { dispose() {} } };
+    },
+  };
+  const agents: GeneratedAgent[] = [
+    { upstreamName: "poteto-agent", generatedName: "pistack-poteto-agent", displayName: "poteto-agent", description: "d", systemPrompt: "p" },
+    { upstreamName: "comment-sicko", generatedName: "pistack-comment-sicko", displayName: "Comment Sicko", description: "d", systemPrompt: "p" },
+  ];
+  const result = registerAgents(bus, agents, "pistack");
+  const [delegation] = detectCapabilities([SUBAGENT_TOOL, T3_DELEGATE_TOOL], "t3", INSIDE_T3);
+  assert.equal(delegation?.backend, "t3");
+  const promptsDir = join("/cache", "adapter", "agents");
+
+  const diagnostics = registeredAgentDiagnostics(result.registered, delegation?.backend, promptsDir);
+  assert.equal(diagnostics.length, 1);
+  const message = diagnostics[0]?.message ?? "";
+  assert.match(message, /^2 pstack agents are registered as named agents with pi-subagents,/);
+  assert.doesNotMatch(message, /installed delegation provider/);
+  assert.match(message, /The active delegation backend, T3 Code `mcp__t3-code__delegate_task`, has no named agents/);
+  assert.equal(message.includes(join(promptsDir, "<name>.md")), true);
+  assert.equal(message.includes(join(promptsDir, "pistack-poteto-agent.md")), true);
+
+  const [subagentura] = registeredAgentDiagnostics(result.registered, "subagentura", promptsDir);
+  assert.match(subagentura?.message ?? "", /The active delegation backend, pi-subagentura `subagent_isolated`, has no named agents/);
+});
+
+test("with pi-subagents as the backend, status names it as the registration provider and claims no prompt-file fallback", () => {
+  const agent: GeneratedAgent = { upstreamName: "poteto-agent", generatedName: "pistack-poteto-agent", displayName: "poteto-agent", description: "d", systemPrompt: "p" };
+  const [delegation] = detectCapabilities([SUBAGENT_TOOL, T3_DELEGATE_TOOL], "pi-subagents", INSIDE_T3);
+  const diagnostics = registeredAgentDiagnostics([agent], delegation?.backend, join("/cache", "adapter", "agents"));
+  assert.deepEqual(diagnostics, [
+    {
+      level: "info",
+      resource: "agents",
+      message: `1 pstack agent is registered as a named agent with pi-subagents, the provider that owns \`${RUNTIME_AGENT_REGISTER_EVENT}\`.`,
+    },
+  ]);
+  assert.deepEqual(registeredAgentDiagnostics([], "t3", "/cache"), []);
 });
 
 test("Poteto Mode follows the last toggle recorded on the branch", () => {

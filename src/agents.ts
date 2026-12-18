@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { T3_DELEGATE_TOOL } from "./delegation.ts";
+import { DELEGATION_BACKENDS, T3_DELEGATE_TOOL } from "./delegation.ts";
 import { PARALLEL_WORKFLOW, parallelWorkflowTasks } from "./route.ts";
 import type { DelegationProvider, Diagnostic, GeneratedAgent } from "./types.ts";
 
@@ -65,6 +65,30 @@ export function registerAgents(
   }
 
   return { registrations, registered, unregistered, diagnostics };
+}
+
+export const AGENT_REGISTRATION_PROVIDER = "pi-subagents";
+
+export function registeredAgentDiagnostics(
+  registered: readonly GeneratedAgent[],
+  backend: DelegationProvider | undefined,
+  promptsDir: string,
+): Diagnostic[] {
+  if (registered.length === 0) return [];
+  const count = registered.length === 1 ? "1 pstack agent is registered as a named agent" : `${registered.length} pstack agents are registered as named agents`;
+  const registration = `${count} with ${AGENT_REGISTRATION_PROVIDER}, the provider that owns \`${RUNTIME_AGENT_REGISTER_EVENT}\`.`;
+  if (backend === undefined || backend === "pi-subagents") {
+    return [{ level: "info", resource: "agents", message: registration }];
+  }
+  const active = DELEGATION_BACKENDS[backend];
+  const example = registered[0]?.generatedName ?? "<name>";
+  return [
+    {
+      level: "info",
+      resource: "agents",
+      message: `${registration} The active delegation backend, ${active.label} \`${active.tool}\`, has no named agents: its children read each agent's system prompt from ${join(promptsDir, "<name>.md")}, such as ${join(promptsDir, `${example}.md`)}.`,
+    },
+  ];
 }
 
 export function unregisteredAgentDiagnostics(

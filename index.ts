@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { Type } from "typebox";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { registerDelegationActivation } from "./src/activation.ts";
-import { registerAgents, renameBareAgents, unregisteredAgentDiagnostics, type RuntimeRegistration } from "./src/agents.ts";
+import { registerAgents, registeredAgentDiagnostics, renameBareAgents, unregisteredAgentDiagnostics, type RuntimeRegistration } from "./src/agents.ts";
 import {
   DEFAULT_DELEGATION,
   SUBAGENTURA_SPAWN_TOOLS,
@@ -138,15 +138,7 @@ export default function (pi: ExtensionAPI) {
     registrations = result.registrations;
     registeredAgents = result.registered;
     unregisteredAgents = result.unregistered;
-    const diagnostics: Diagnostic[] = [...result.diagnostics];
-    if (result.registrations.length > 0) {
-      diagnostics.push({
-        level: "info",
-        resource: "agents",
-        message: `${result.registrations.length} pstack agents registered with the installed delegation provider.`,
-      });
-    }
-    agentDiagnostics = diagnostics;
+    agentDiagnostics = result.diagnostics;
 
     for (const diagnostic of result.diagnostics) {
       if (ctx.hasUI && diagnostic.level === "error") ctx.ui.notify(`pstack adapter: ${diagnostic.message}`, "error");
@@ -341,6 +333,7 @@ export default function (pi: ExtensionAPI) {
           parentModel: parentModelOf(ctx),
           runtimeDiagnostics: [
             ...agentDiagnostics,
+            ...registeredAgentDiagnostics(registeredAgents, delegation?.backend, state.generation.agentPromptsDir),
             ...unregisteredAgentDiagnostics(unregisteredAgents, delegation?.backend, state.generation.agentPromptsDir),
             ...shellDiagnostics(probedShellState(ctx, pi.getActiveTools())),
           ],
