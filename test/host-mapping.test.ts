@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { HOST_PRECEDENCE, CLOSING_PRECEDENCE, T3_DELEGATION_ALLOWED_LINE, T3_DELEGATION_DENIED_LINE, hostMappingDocument, wrapper } from "../src/generate.ts";
+import { HOST_PRECEDENCE, CLOSING_PRECEDENCE, T3_DELEGATION_ALLOWED_LINE, T3_DELEGATION_DENIED_LINE, T3_WORKTREE_HANDOFF_RULE, hostMappingDocument, wrapper } from "../src/generate.ts";
 import { entryFor } from "../src/registry.ts";
 
 const mapping = hostMappingDocument("pistack", "t3");
@@ -63,6 +63,26 @@ test("the T3 section tells a parent to allow delegate_task in the brief of a del
   }
   assert.match(T3_DELEGATION_ALLOWED_LINE, /^You may start agents with `delegate_task` for <workflow>.*Start no agents for anything else\.$/);
   assert.equal(T3_DELEGATION_DENIED_LINE, "Do the work yourself, and start no agents.");
+});
+
+test("the T3 section hands uncommitted edits to worktree children as a .work/ patch and bans /tmp candidate paths", () => {
+  for (const backend of ["t3", "pi-subagents", "subagentura"] as const) {
+    const document = hostMappingDocument("pistack", backend);
+    const section = document.split(/^### /m).find((part) => part.startsWith("T3 Code: `mcp__t3-code__delegate_task`")) ?? "";
+    const rules = section.split("\n- ").filter((bullet) => bullet.startsWith("Uncommitted edits in worktree children:"));
+    assert.equal(rules.length, 1, `one handoff rule for ${backend}`);
+    const rule = (rules[0] ?? "").replace(/\s+/g, " ");
+    assert.equal(rule, T3_WORKTREE_HANDOFF_RULE.replace(/\s+/g, " "), backend);
+    assert.ok(section.indexOf("Uncommitted edits in worktree children:") > section.indexOf('use `isolation: "worktree"`'), "it follows the worktree rule");
+    assert.equal(document.split("Uncommitted edits in worktree children:").length, 2, `only the T3 section carries it in ${backend}`);
+  }
+  const rule = T3_WORKTREE_HANDOFF_RULE.replace(/\s+/g, " ");
+  assert.match(rule, /Add `\.work\/` to the exclude file as the Project store row says/);
+  assert.match(rule, /`\.work\/<slug>\/` at the top of the working tree that `git rev-parse --show-toplevel` prints/);
+  assert.ok(rule.includes('`mkdir -p "$W" && GIT_INDEX_FILE="$W/index" git read-tree HEAD && GIT_INDEX_FILE="$W/index" git add -A && GIT_INDEX_FILE="$W/index" git diff --cached --binary HEAD > "$W/changes.patch"`'));
+  assert.match(rule, /untracked files that Git does not ignore are all in it and the real index is not touched/);
+  assert.match(rule, /make this the first step of each child's `task`, with the patch's absolute path: "Before anything else, run `git apply <absolute path of changes\.patch>` in your worktree/);
+  assert.match(rule, /Never use `\/tmp` for a candidate on T3, including the arena fallback `\/tmp\/arena-<slug>\/candidate-<n>\/`\.$/);
 });
 
 test("the host mapping defers T3 GitHub writes to host instructions and gh, and keeps pull_request_read", () => {

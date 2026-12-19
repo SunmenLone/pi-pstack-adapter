@@ -524,6 +524,25 @@ ${sections.join("\n\n")}`;
 export const T3_DELEGATION_ALLOWED_LINE = "You may start agents with `delegate_task` for <workflow>, as the pstack adapter's host mapping says, and pass this permission on only to a child that runs a workflow that delegates. Start no agents for anything else.";
 export const T3_DELEGATION_DENIED_LINE = "Do the work yourself, and start no agents.";
 
+export const T3_WORKTREE_HANDOFF_RULE = `Uncommitted edits in worktree children: \`delegate_task\` cannot copy files into a
+  child's worktree before it starts, so when a step says to copy uncommitted changes into each
+  worktree, as \`interrogate\` does, or a worktree child needs the parent's uncommitted edits, hand
+  them over as a patch in a folder Git ignores. Add \`.work/\` to the exclude file as the Project
+  store row says, and set \`W\` to the absolute path of \`.work/<slug>/\` at the top of the working
+  tree that \`git rev-parse --show-toplevel\` prints. Then write the patch with a temporary index,
+  so tracked changes, staged changes, deletions, binary files, and untracked files that Git does
+  not ignore are all in it and the real index is not touched:
+  \`mkdir -p "$W" && GIT_INDEX_FILE="$W/index" git read-tree HEAD && GIT_INDEX_FILE="$W/index" git add -A && GIT_INDEX_FILE="$W/index" git diff --cached --binary HEAD > "$W/changes.patch"\`.
+  When the patch is empty, there is nothing to hand over. Otherwise make this the first step
+  of each child's \`task\`, with the patch's absolute path: "Before anything else, run
+  \`git apply <absolute path of changes.patch>\` in your worktree and check \`git status\`. If it
+  does not apply, stop and report the error." Write the patch before the first child starts, and
+  do not change it while children may still apply it. Keep each candidate's output, such as an
+  arena candidate's artifact or an adversary's repro, in the child's own worktree, and have the
+  child report its absolute path, or under the parent's \`.work/<slug>/candidate-<n>/\`, passed by
+  its absolute path. Never use \`/tmp\` for a candidate on T3, including the arena fallback
+  \`/tmp/arena-<slug>/candidate-<n>/\`.`;
+
 function t3NestedPermissionRule(namespace: string): string {
   return `Permission to delegate: T3 Code tells every child to do the work itself and start no
   agents unless its \`task\` says to, so a child that runs a workflow that delegates needs that
@@ -569,6 +588,7 @@ function t3Section(namespace: string): string {
   the last instruction the child reads.
 - Children that edit code in parallel, such as arena candidates, use \`isolation: "worktree"\`.
   A worktree starts from the last commit, so uncommitted edits are not in it.
+- ${T3_WORKTREE_HANDOFF_RULE}
 - A further review round is a new \`delegate_task\` call that carries the brief and the prior
   findings. Do not message a child thread to continue it.
 - Never use \`t3_thread_launch\` or \`create_threads\` for a pstack delegation. Those start
