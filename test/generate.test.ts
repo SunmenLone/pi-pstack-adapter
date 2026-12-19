@@ -668,10 +668,28 @@ test("the host mapping tells a T3 parent how to run agents, models, background w
   assert.match(mapping, /target: \{ providerInstanceId: "pi", model: "pstack:<role>" \}/);
   assert.match(mapping, /its thinking into `target\.options\.thinking`/);
   assert.match(mapping, /pass `model: "pstack:<role>"` for each child, including each entry of `tasks`/);
-  assert.match(mapping, /If T3 rejects the thinking level for the picked model, lower it with a `:<level>` suffix/);
+  assert.match(mapping, /When T3 rejects the level of a role reference, end the reference\n  with `:<level>`/);
   assert.match(mapping, /`mode: "async"`/);
   assert.match(mapping, /`isolation: "worktree"`/);
   assert.match(mapping, /Never use `t3_thread_launch` or `create_threads`/);
+});
+
+test("the generated host mapping tells a T3 parent how to handle a concrete panel seat whose thinking level T3 rejects", () => {
+  const root = makeTempDir("t3-seat-thinking");
+  const pluginDir = writePluginFixture(root, { skills: [{ name: "interrogate", body: "b\n" }] });
+  const result = run({ pluginDir, cacheRoot: join(root, "cache") });
+  const mapping = readFileSync(join(result.outDir, "adapter", "host-mapping.md"), "utf8");
+  const t3 = mapping.split(/^### /m).find((part) => part.startsWith("T3 Code:")) ?? "";
+  const rule = t3.split("\n- ").find((bullet) => bullet.startsWith("Thinking levels on T3:")) ?? "";
+
+  assert.notEqual(rule, "", "the T3 section carries the thinking-level rule");
+  assert.match(rule, /`mcp__t3-code__orchestrator_capabilities` lists for each model, and rejects any other/);
+  assert.match(rule, /The status report and\n  the `check` report warn about each configured role or panel seat whose level its model does not\n  take, with the levels it does\./);
+  assert.match(rule, /A concrete panel seat takes no `:<level>` suffix and the adapter does not rewrite it, so when\n  T3 rejects its level, pass the highest level below the configured one that T3 lists for its\n  model in `target\.options\.thinking`\./);
+  assert.match(rule, /Never raise a role or seat above its configured level\./);
+  assert.match(rule, /When T3 lists no level below it, do not run that role or seat: treat it as BLOCKED\./);
+  assert.match(rule, /keep the same model and do not try another one, and say in your reply which role or seat ran at\n  which level, or did not run, and that `\/skill:pistack-setup` sets a level its model takes\./);
+  assert.doesNotMatch(t3, /lower it with a `:<level>` suffix to a\n  level/, "the old rule that covered role references only is gone");
 });
 
 test("each agent gets a prompt file that a child without named agents can read", () => {

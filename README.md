@@ -160,8 +160,11 @@ variable yourself, see [Set roles without the setup skill](#set-roles-without-th
 Each role can also have a thinking level: `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, or
 `max`. The level is a ceiling. A delegate may lower it for routine work but never raises it. A
 role without a level passes none, so the provider uses its own default. If the model does not
-offer the level, Pi limits it to what the model supports. Under T3 Code, T3 may reject the level
-instead. The agent then lowers the level to one the model offers and tells you.
+offer the level, Pi limits it to what the model supports. Under T3 Code, T3 rejects the level
+instead. The status report and `check` warn about each role or panel seat whose level its model
+does not take, and list the levels it does, so you can fix it with `/skill:pistack-setup`
+beforehand. If one runs anyway, the agent lowers the level to the next one the model offers, or
+skips that role or seat when none is lower, and tells you.
 
 A role you leave unset, with `general` unset too, inherits the model and thinking level of the
 agent that starts it. A `strongest-judgment` delegate at `xhigh` would then start every helper at

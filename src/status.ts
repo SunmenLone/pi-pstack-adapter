@@ -9,6 +9,7 @@ import { type PanelSeat, type ResolutionContext, type ResolvedPanel, type RoleRe
 export { resolvePanel } from "./pools.ts";
 export type { PanelSeat, ResolvedPanel } from "./pools.ts";
 import { DELEGATION_BACKENDS, delegationOrder } from "./delegation.ts";
+import { type ThinkingLookup, renderThinkingWarnings, thinkingProblems } from "./thinking.ts";
 import type { PrerequisiteReport } from "./capabilities.ts";
 import type {
   CapabilityStatus,
@@ -37,6 +38,7 @@ export interface StatusInput {
   readonly runtimeDiagnostics?: readonly Diagnostic[];
   readonly filter?: FilterOrigin;
   readonly parentModel?: string;
+  readonly thinkingLookup?: ThinkingLookup;
 }
 
 export function renderStatus(input: StatusInput): string {
@@ -132,6 +134,11 @@ export function renderStatus(input: StatusInput): string {
       lines.push("");
     }
   }
+  const thinking = t3ThinkingWarnings(config, input.capabilities, input.thinkingLookup);
+  if (thinking) {
+    lines.push(thinking);
+    lines.push("");
+  }
 
   lines.push(`## Support tiers`);
   lines.push("");
@@ -163,6 +170,17 @@ export function renderStatus(input: StatusInput): string {
   }
   lines.push("");
   return lines.join("\n");
+}
+
+export function t3ThinkingWarnings(
+  config: AdapterConfig,
+  capabilities: readonly CapabilityStatus[],
+  lookup: ThinkingLookup | undefined,
+  panels?: readonly string[],
+): string | undefined {
+  const backend = capabilities.find((capability) => capability.id === "delegation")?.backend;
+  if (backend !== "t3" || lookup === undefined) return undefined;
+  return renderThinkingWarnings(thinkingProblems(config, lookup, panels), config.namespace);
 }
 
 function describeSpec(spec: ModelSpec): string {
@@ -360,12 +378,14 @@ export function renderCheck(
     questions,
     panels,
     policy,
+    thinking,
     namespace = DEFAULT_NAMESPACE,
   }: {
     readonly delegation?: CapabilityStatus;
     readonly questions?: CapabilityStatus;
     readonly panels?: string;
     readonly policy?: string;
+    readonly thinking?: string;
     readonly namespace?: string;
   } = {},
 ): string {
@@ -391,6 +411,7 @@ export function renderCheck(
   }
   if (panels && skill.tier !== "unsupported") parts.push(panels);
   if (policy && skill.capabilities.includes("delegation") && skill.tier !== "unsupported") parts.push(policy);
+  if (thinking && skill.capabilities.includes("delegation") && skill.tier !== "unsupported") parts.push(thinking);
   if (skill.tier === "experimental" && report.ok) {
     parts.push("Tier `experimental` means parts of this workflow have no Pi equivalent. Expect gaps.");
   }

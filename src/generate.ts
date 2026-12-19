@@ -557,9 +557,7 @@ function t3Section(namespace: string): string {
   \`providerInstanceId\` or \`driverKind\`.
 - ${NESTED_DELEGATION_RULE}
 - ${t3NestedPermissionRule(namespace)}
-- If T3 rejects the thinking level for the picked model, lower it with a \`:<level>\` suffix to a
-  level that \`${T3_CAPABILITIES_TOOL}\` lists for that model, and tell the user. Do not switch to
-  another model.
+- ${t3ThinkingRule(namespace)}
 - Background: \`mode: "async"\`. A finished child wakes this thread, so end the turn instead of
   polling. Call \`${T3_STATUS_TOOL}\` only when you need a result mid-turn.
 - Call \`${T3_CAPABILITIES_TOOL}\` or \`${T3_STATUS_TOOL}\` only when the \`check\` report allows it.
@@ -575,6 +573,20 @@ function t3Section(namespace: string): string {
   findings. Do not message a child thread to continue it.
 - Never use \`t3_thread_launch\` or \`create_threads\` for a pstack delegation. Those start
   top-level conversations the user did not ask for.`;
+}
+
+export function t3ThinkingRule(namespace: string): string {
+  return `Thinking levels on T3: T3's \`pi\` provider takes only the thinking levels that
+  \`${T3_CAPABILITIES_TOOL}\` lists for each model, and rejects any other. The status report and
+  the \`check\` report warn about each configured role or panel seat whose level its model does not
+  take, with the levels it does. When T3 rejects the level of a role reference, end the reference
+  with \`:<level>\`, using the highest level below the configured one that T3 lists for that model.
+  A concrete panel seat takes no \`:<level>\` suffix and the adapter does not rewrite it, so when
+  T3 rejects its level, pass the highest level below the configured one that T3 lists for its
+  model in \`target.options.thinking\`. Never raise a role or seat above its configured level.
+  When T3 lists no level below it, do not run that role or seat: treat it as BLOCKED. Either way,
+  keep the same model and do not try another one, and say in your reply which role or seat ran at
+  which level, or did not run, and that \`/skill:${namespace}-setup\` sets a level its model takes.`;
 }
 
 function subagentSection(namespace: string): string {
