@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented here. release-please writes new entries from Conventional Commit PR titles.
 
+## [0.15.0](https://github.com/elderfo/pi-pstack-adapter/compare/v0.14.3...v0.15.0) (2026-12-19)
+
+
+### Features
+
+* **host-mapping:** defer T3 GitHub PR writes to host instructions and gh ([#89](https://github.com/elderfo/pi-pstack-adapter/issues/89)) ([ba3f8bf](https://github.com/elderfo/pi-pstack-adapter/commit/ba3f8bfee76acac1ec0fc851d5abf7d5832ac1ad))
+* **host-mapping:** hand uncommitted edits to T3 worktree children as a .work/ patch ([#94](https://github.com/elderfo/pi-pstack-adapter/issues/94)) ([dc0c732](https://github.com/elderfo/pi-pstack-adapter/commit/dc0c732dc9229bb294c6bca2ae8707f7dd2b6029))
+* **host-mapping:** map /tmp scratch paths and mktemp to .work/ ([#87](https://github.com/elderfo/pi-pstack-adapter/issues/87)) ([b8b18be](https://github.com/elderfo/pi-pstack-adapter/commit/b8b18beea6c1763128ca913d654ce946144e0dac))
+* **host-mapping:** map pr watch polling to t3 watch_pull_request ([#91](https://github.com/elderfo/pi-pstack-adapter/issues/91)) ([9a0813d](https://github.com/elderfo/pi-pstack-adapter/commit/9a0813d5f8210b1d81cb6a16d460c7e1e76fc67c))
+* **host-mapping:** protect T3 thread worktrees from poteto-mode cleanup ([#88](https://github.com/elderfo/pi-pstack-adapter/issues/88)) ([0461308](https://github.com/elderfo/pi-pstack-adapter/commit/0461308327f15d9892ffc01f7cc95104ff65b5e8))
+* **host-mapping:** read T3 worktree sessions and child threads in transcript skills ([#92](https://github.com/elderfo/pi-pstack-adapter/issues/92)) ([358eb2f](https://github.com/elderfo/pi-pstack-adapter/commit/358eb2ff513aab1177b155328c1289f88ed6a55a))
+* **host-mapping:** tell T3 parents to allow or deny child delegation ([#90](https://github.com/elderfo/pi-pstack-adapter/issues/90)) ([36c7f25](https://github.com/elderfo/pi-pstack-adapter/commit/36c7f250d0b02e8fa7358a9440ce68f6a707abe4))
+* **status:** warn about thinking levels T3's pi provider rejects ([#93](https://github.com/elderfo/pi-pstack-adapter/issues/93)) ([d313935](https://github.com/elderfo/pi-pstack-adapter/commit/d313935f88fefcda35abfbccd59ad184ddae1cdb))
+
+
+### Bug Fixes
+
+* **status:** clarify agent registration for active delegation backend ([#85](https://github.com/elderfo/pi-pstack-adapter/issues/85)) ([35d3728](https://github.com/elderfo/pi-pstack-adapter/commit/35d372807a248639962ff3a006e281c192903318))
+
 ## [0.14.3](https://github.com/elderfo/pi-pstack-adapter/compare/v0.14.2...v0.14.3) (2026-12-18)
 
 
