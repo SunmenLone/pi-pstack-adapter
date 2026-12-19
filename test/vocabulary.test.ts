@@ -52,6 +52,10 @@ test("every Cursor term matches the upstream wording it was ported for", () => {
     "`TodoWrite`": ["TodoWrite", "TaskCreate"],
     "`/visualize`": ["run `/visualize`"],
     "Cursor `/loop`": ["using Cursor's `/loop` command", "arm `/loop 1h` to audit", "/loop until done."],
+    "`scripts/watch-pr/watch-pr`": ["status comes from the mode's watcher at `scripts/watch-pr/watch-pr`", "watch the run with `scripts/watch-pr/watch-pr --queued-stack` under `/loop`"],
+    "`gh pr checks --watch`": ["use `origin pr view <pr> --checks` and `origin pr checks <pr> --watch`", "never pass `--watch`"],
+    "a watcher subagent": ["An event to watch (CI, a merge, a ref advancing) gets a watcher subagent that wakes you on the event", "start a watcher child"],
+    "probing every agent down to the leaf lanes": ["It probes every agent, down to the leaf lanes, and judges each by its side effects"],
     "a skill under `plugins/cache/`": ["a skill under plugins/cache/"],
     "a Custom Mode": ["a Custom Mode"],
     "`# defaults: 3`": ["If the rule has no `# defaults: 3` line, an older setup wrote it.", "the `# defaults: 2` line"],
@@ -67,6 +71,8 @@ test("every Cursor term matches the upstream wording it was ported for", () => {
   assert.doesNotMatch("`~/.cursor/rules/pstack-models.mdc`", rules?.pattern ?? /$^/, "the model rule has its own row");
   const grep = CURSOR_TERMS.find((term) => term.key === "`Grep`, `Glob`");
   assert.doesNotMatch("grep the topic first", grep?.pattern ?? /$^/, "a lowercase shell grep is not the Cursor tool");
+  const watch = CURSOR_TERMS.find((term) => term.key === "`gh pr checks --watch`");
+  assert.doesNotMatch("pass `--status-only` to the watcher", watch?.pattern ?? /$^/, "a status-only pass is not a watch");
   const loop = CURSOR_TERMS.find((term) => term.key === "Cursor `/loop`");
   assert.doesNotMatch("a for-loop in scripts/foo/loop.ts", loop?.pattern ?? /$^/, "a path ending in /loop is not the Cursor command");
 });

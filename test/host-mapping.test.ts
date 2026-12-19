@@ -129,6 +129,32 @@ test("PR event subscriptions depend on host tools, not the delegation backend", 
   }
 });
 
+test("on T3 the host mapping replaces watch-pr polling, --watch, /loop waits, watcher subagents, and child probing with one status pass and watch_pull_request", () => {
+  for (const backend of ["t3", "pi-subagents", "subagentura"] as const) {
+    const document = hostMappingDocument("pistack", backend);
+    const rows = document.split("\n").filter((line) => line.startsWith("| `scripts/watch-pr/watch-pr`"));
+    assert.equal(rows.length, 1, `one watcher row for ${backend}`);
+    const row = rows[0] ?? "";
+    const cursor = row.slice(0, row.indexOf(" | ", 1));
+    for (const term of ["`scripts/watch-pr/watch-pr` and its 60-second polling", "`watch-pr --queued-stack` under `/loop`", "`origin pr checks <pr> --watch`", "`gh pr checks --watch`", "a watcher subagent", "probing every agent down to the leaf lanes"]) {
+      assert.ok(cursor.includes(term), `${backend} maps ${term}`);
+    }
+    assert.match(row, /on T3 Code, which forbids PR polling loops and `--watch` and wakes the parent itself, run one status pass and act on it: `scripts\/watch-pr\/watch-pr --status-only` with the step's other arguments, such as `--stack-prs`, or `origin pr view <pr> --checks` on Origin\./);
+    assert.match(row, /Then call `mcp__t3-code__watch_pull_request` for the PR, or for each PR of the run, and end the turn; its event starts the next pass\./);
+    assert.match(row, /Never run `watch-pr` without `--status-only`, never pass `--watch`, and never run either under `\/loop`, `sleep`, or a shell loop\./);
+    assert.match(row, /Start no watcher child: a delegated child never watches, so a child that babysits does its one status pass, reports to its parent, and ends\./);
+    assert.match(row, /Do not probe running children, with repeated `mcp__t3-code__task_status` or `t3_thread_read` calls or a timer, down to the leaf lanes or otherwise\./);
+    assert.match(row, /A finished child wakes its parent and each owner reports its own children/);
+    assert.match(row, /When `mcp__t3-code__watch_pull_request` cannot watch the PR, such as an Origin PR, report the status pass and end the turn/);
+    assert.match(row, /At most one read of each child's thread per audit the user asked for is not probing\./);
+    assert.match(row, /Outside T3 Code, follow the playbook as written; the PR and CI event subscriptions row and the `\/loop` row still hold\. \|$/);
+    assert.ok(row.indexOf("--status-only` with") < row.indexOf("watch_pull_request"), "the status pass comes before the subscription");
+
+    const loop = document.split("\n").find((line) => line.startsWith("| Cursor `/loop`")) ?? "";
+    assert.match(loop, /On T3 Code, a `\/loop` that waits on a PR or CI event, such as `watch-pr --queued-stack` under `\/loop`, follows the `scripts\/watch-pr\/watch-pr` row instead: one `--status-only` pass, then `mcp__t3-code__watch_pull_request`, and end the turn\. \|$/, backend);
+  }
+});
+
 test("the host mapping reads only this workspace's Pi sessions as transcripts", () => {
   const row = rowFor("| `~/.cursor/projects/<slug>/agent-transcripts/`");
   assert.match(row, /`\$PI_SESSION_FILE` is the current session's file\. When it is unset, the current transcript is unavailable.*\*\*skip\*\* a step that needs the current transcript\./);
