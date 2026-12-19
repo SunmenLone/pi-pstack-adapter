@@ -171,6 +171,43 @@ test("the host mapping reads only this workspace's Pi sessions as transcripts", 
   assert.doesNotMatch(mapping, /Pi sessions live under `~\/\.pi\/agent\/sessions\/`, in a different format/);
 });
 
+test("on T3 the host mapping widens transcript reads to the project's per-worktree session folders, still checking each header cwd", () => {
+  for (const backend of ["t3", "pi-subagents", "subagentura"] as const) {
+    const document = hostMappingDocument("pistack", backend);
+    const rows = document.split("\n").filter((line) => line.startsWith("| `~/.cursor/projects/<slug>/agent-transcripts/`"));
+    assert.equal(rows.length, 1, `one transcript row for ${backend}`);
+    const row = rows[0] ?? "";
+    assert.match(row, /never open another folder under `sessions\/`, except this project's T3 Code folders below, because those hold other projects' private chats\./, backend);
+    assert.match(row, /On T3 Code, where `\$T3CODE_THREAD_ID` is set in `bash`, each thread works in its own worktree and so saves to its own session folder/, backend);
+    assert.match(row, /this project is its main checkout, the folder `dirname "\$\(git rev-parse --path-format=absolute --git-common-dir\)"` prints, and its T3 worktrees folder, `\$T3CODE_HOME\/worktrees\/<project>\/` \(`~\/\.t3\/worktrees\/<project>\/` when `T3CODE_HOME` is unset\)/, backend);
+    assert.match(row, /`find <sessions> -mindepth 1 -maxdepth 1 -type d`/, backend);
+    assert.match(row, /so `\/home\/you\/\.t3\/worktrees\/proj` gives `--home-you-\.t3-worktrees-proj-`/, backend);
+    assert.match(row, /Search them with the same `find`, symbolic link, and header rules, and read the rest of a file only when its header `cwd` is the main checkout or a folder directly under the worktrees folder\./, backend);
+    assert.match(row, /Compare whole paths, never prefixes, because a `proj-old` project shares the prefix, and compare case-insensitively on Windows\./, backend);
+    assert.match(row, /On T3 Code, open no other folder\./, backend);
+    assert.match(row, /accept both the path as written and the path `realpath` prints/, backend);
+    assert.match(row, /\(the default `~\/\.pi\/agent\/sessions\/` when `\$PI_SESSION_FILE` is unset\)/, backend);
+    assert.match(row, /`C:\\Users\\you\\\.t3\\worktrees\\proj` gives `--C--Users-you-\.t3-worktrees-proj-`, and match folder names case-insensitively\./, backend);
+    assert.match(row, /reading the first line of its files is expected, and the header check then rejects them, so read nothing more there\./, backend);
+    assert.ok(row.indexOf("never open a symbolic link") < row.indexOf("On T3 Code, where"), "the link and header rules come first");
+  }
+});
+
+test("on T3 the host mapping reads a delegate_task child's transcript from its thread with t3_thread_read activity", () => {
+  for (const backend of ["t3", "pi-subagents", "subagentura"] as const) {
+    const document = hostMappingDocument("pistack", backend);
+    const row = document.split("\n").find((line) => line.startsWith("| `~/.cursor/projects/<slug>/agent-transcripts/`")) ?? "";
+    assert.match(row, /On T3 Code, a `delegate_task` child's transcript is its T3 thread: `delegate_task` returns no session path/, backend);
+    assert.match(row, /so never search session folders for a child\./, backend);
+    assert.match(row, /Read a finished child's transcript with `mcp__t3-code__t3_thread_read`, passing the child's `childThreadId` as `threadId` and `view: "activity"`/, backend);
+    assert.match(row, /page back with `beforePosition`, reading the rest of a cut item with `textOffset`/, backend);
+    assert.match(row, /Paging one finished child's thread counts as the one read of it that the `scripts\/watch-pr\/watch-pr` row allows, and a skill step that audits its children's transcripts is an audit the user asked for/, backend);
+    const watcher = document.split("\n").find((line) => line.startsWith("| `scripts/watch-pr/watch-pr`")) ?? "";
+    assert.match(watcher, /At most one read of each child's thread per audit the user asked for is not probing\./, "the row the transcript rule defers to");
+    assert.match(row, /When that tool is not in your tools, the child's transcript is unavailable: \*\*skip\*\* the step that needs it\./, backend);
+  }
+});
+
 test("transcript-reading skills state what their pstack 0.15.36 Pi runs read, and list the tiers that evidence supports", () => {
   const docs = readFileSync(join(import.meta.dirname, "..", "docs", "compatibility.md"), "utf8");
   const expected = {

@@ -14,6 +14,7 @@ export const T3_TOOL_PREFIX = "mcp__t3-code__";
 export const T3_DELEGATE_TOOL = `${T3_TOOL_PREFIX}delegate_task`;
 export const T3_STATUS_TOOL = `${T3_TOOL_PREFIX}task_status`;
 export const T3_CAPABILITIES_TOOL = `${T3_TOOL_PREFIX}orchestrator_capabilities`;
+export const T3_THREAD_READ_TOOL = `${T3_TOOL_PREFIX}t3_thread_read`;
 
 export const SUBAGENTURA_TOOL = "subagent_isolated";
 export const SUBAGENTURA_CONTEXT_TOOL = "subagent_with_context";
